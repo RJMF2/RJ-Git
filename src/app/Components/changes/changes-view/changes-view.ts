@@ -1,9 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FileListComponent } from '../file-list/file-list';
 import { CommitMessageComponent } from '../commit-message/commit-message';
 import { DiffViewerComponent } from '../../diff/diff-viewer/diff-viewer';
 import { FileEntry } from '../file-item/file-item';
 import { DiffLineData } from '../../diff/diff-line/diff-line';
+import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
 
 @Component({
   selector: 'app-changes-view',
@@ -13,26 +14,41 @@ import { DiffLineData } from '../../diff/diff-line/diff-line';
       <!-- Left panel: file lists + commit message -->
       <div class="flex flex-col w-80 min-w-[280px] border-r border-border bg-bg-secondary overflow-hidden">
         <div class="flex-1 overflow-auto">
-          <app-file-list
-            title="Staged Changes"
-            [files]="stagedFiles()"
-            [selectedFile]="selectedFile()"
-            actionLabel="Unstage All"
-            (fileSelect)="selectFile($event)"
-            (checkToggle)="toggleCheck('staged', $event)"
-            (stageAll)="unstageAll()" />
+          @if (loading()) {
+            <div class="flex items-center justify-center h-32">
+              <svg class="w-5 h-5 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+            </div>
+          } @else {
+            <app-file-list
+              title="Staged Changes"
+              [files]="stagedFiles()"
+              [selectedFile]="selectedFile()"
+              actionLabel="Unstage All"
+              (fileSelect)="selectFile($event, true)"
+              (checkToggle)="unstageFile($event)"
+              (stageAll)="unstageAll()" />
 
-          <app-file-list
-            title="Unstaged Changes"
-            [files]="unstagedFiles()"
-            [selectedFile]="selectedFile()"
-            actionLabel="Stage All"
-            (fileSelect)="selectFile($event)"
-            (checkToggle)="toggleCheck('unstaged', $event)"
-            (stageAll)="stageAll()" />
+            <app-file-list
+              title="Unstaged Changes"
+              [files]="unstagedFiles()"
+              [selectedFile]="selectedFile()"
+              actionLabel="Stage All"
+              (fileSelect)="selectFile($event, false)"
+              (checkToggle)="stageFile($event)"
+              (stageAll)="stageAll()" />
+          }
         </div>
 
-        <app-commit-message />
+        @if (error()) {
+          <div class="mx-3 mb-2 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+            {{ error() }}
+          </div>
+        }
+
+        <app-commit-message (commitDone)="onCommitDone()" />
       </div>
 
       <!-- Right panel: diff viewer -->
@@ -45,73 +61,122 @@ import { DiffLineData } from '../../diff/diff-line/diff-line';
     </div>
   `,
 })
-export class ChangesViewComponent {
-  selectedFile = signal('src/auth.ts');
+export class ChangesViewComponent implements OnInit {
+  stagedFiles = signal<FileEntry[]>([]);
+  unstagedFiles = signal<FileEntry[]>([]);
+  loading = signal(false);
+  error = signal('');
 
-  stagedFiles = signal<FileEntry[]>([
-    { name: 'auth.ts', path: 'src/auth.ts', status: 'M', checked: true },
-    { name: 'Header.js', path: 'components/Header.js', status: 'M', checked: true },
-    { name: 'styles.css', path: 'styles.css', status: 'A', checked: true },
-    { name: 'index.html', path: 'index.html', status: 'M', checked: true },
-  ]);
+  selectedFile = signal('');
+  selectedFileStaged = signal(false);
+  currentDiffFile = signal('');
+  currentDiffPath = signal('');
+  diffLines = signal<DiffLineData[]>([]);
 
-  unstagedFiles = signal<FileEntry[]>([
-    { name: 'users.js', path: 'api/users.js', status: 'M', checked: false },
-    { name: 'README.md', path: 'README.md', status: 'M', checked: false },
-    { name: 'logo.png', path: 'images/logo.png', status: 'A', checked: false },
-  ]);
+  constructor(private gitService: GitCommitCommandsService) {}
 
-  currentDiffFile = signal('auth.ts');
-  currentDiffPath = signal('src/');
+  async ngOnInit(): Promise<void> {
+    await this.refreshStatus();
+  }
 
-  diffLines = signal<DiffLineData[]>([
-    { type: 'header', content: '@@ -1,12 +1,18 @@' },
-    { type: 'context', lineNumOld: 1, lineNumNew: 1, content: "import { Injectable } from '@angular/core';" },
-    { type: 'context', lineNumOld: 2, lineNumNew: 2, content: "import { HttpClient } from '@angular/common/http';" },
-    { type: 'add', lineNumNew: 3, content: "import { BehaviorSubject, Observable } from 'rxjs';" },
-    { type: 'add', lineNumNew: 4, content: "import { tap } from 'rxjs/operators';" },
-    { type: 'context', lineNumOld: 3, lineNumNew: 5, content: '' },
-    { type: 'context', lineNumOld: 4, lineNumNew: 6, content: '@Injectable({' },
-    { type: 'context', lineNumOld: 5, lineNumNew: 7, content: "  providedIn: 'root'" },
-    { type: 'context', lineNumOld: 6, lineNumNew: 8, content: '})' },
-    { type: 'remove', lineNumOld: 7, content: 'export class AuthService {' },
-    { type: 'add', lineNumNew: 9, content: 'export class AuthenticationService {' },
-    { type: 'add', lineNumNew: 10, content: '  private currentUser$ = new BehaviorSubject<User | null>(null);' },
-    { type: 'add', lineNumNew: 11, content: '  private isAuthenticated$ = new BehaviorSubject<boolean>(false);' },
-    { type: 'context', lineNumOld: 8, lineNumNew: 12, content: '' },
-    { type: 'remove', lineNumOld: 9, content: '  constructor(private http: HttpClient) {}' },
-    { type: 'add', lineNumNew: 13, content: '  constructor(' },
-    { type: 'add', lineNumNew: 14, content: '    private http: HttpClient,' },
-    { type: 'add', lineNumNew: 15, content: '    private tokenService: TokenService' },
-    { type: 'add', lineNumNew: 16, content: '  ) {' },
-    { type: 'add', lineNumNew: 17, content: '    this.checkStoredToken();' },
-    { type: 'add', lineNumNew: 18, content: '  }' },
-    { type: 'context', lineNumOld: 10, lineNumNew: 19, content: '' },
-    { type: 'remove', lineNumOld: 11, content: '  login(credentials: any) {' },
-    { type: 'remove', lineNumOld: 12, content: "    return this.http.post('/api/login', credentials);" },
-    { type: 'add', lineNumNew: 20, content: '  login(credentials: LoginCredentials): Observable<AuthResponse> {' },
-    { type: 'add', lineNumNew: 21, content: "    return this.http.post<AuthResponse>('/api/auth/login', credentials).pipe(" },
-    { type: 'add', lineNumNew: 22, content: '      tap(response => {' },
-    { type: 'add', lineNumNew: 23, content: '        this.tokenService.setToken(response.token);' },
-    { type: 'add', lineNumNew: 24, content: '        this.currentUser$.next(response.user);' },
-    { type: 'add', lineNumNew: 25, content: '        this.isAuthenticated$.next(true);' },
-    { type: 'add', lineNumNew: 26, content: '      })' },
-    { type: 'add', lineNumNew: 27, content: '    );' },
-    { type: 'context', lineNumOld: 13, lineNumNew: 28, content: '  }' },
-    { type: 'context', lineNumOld: 14, lineNumNew: 29, content: '}' },
-  ]);
+  async refreshStatus(): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const { staged, unstaged } = await this.gitService.getStatus();
+      this.stagedFiles.set(staged);
+      this.unstagedFiles.set(unstaged);
 
-  selectFile(path: string) {
+      // Clear selection if the selected file is no longer present
+      const sel = this.selectedFile();
+      if (sel) {
+        const stillExists = this.selectedFileStaged()
+          ? staged.some(f => f.path === sel)
+          : unstaged.some(f => f.path === sel);
+        if (!stillExists) {
+          this.clearSelection();
+        }
+      }
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async selectFile(path: string, staged: boolean): Promise<void> {
     this.selectedFile.set(path);
+    this.selectedFileStaged.set(staged);
+
+    const parts = path.split('/');
+    this.currentDiffFile.set(parts.pop() ?? path);
+    this.currentDiffPath.set(parts.length > 0 ? parts.join('/') + '/' : '');
+
+    this.diffLines.set([]);
+    try {
+      const lines = await this.gitService.getDiff(path, staged);
+      this.diffLines.set(lines);
+    } catch {
+      this.diffLines.set([]);
+    }
   }
 
-  toggleCheck(section: 'staged' | 'unstaged', path: string) {
-    const files = section === 'staged' ? this.stagedFiles : this.unstagedFiles;
-    files.update(list =>
-      list.map(f => f.path === path ? { ...f, checked: !f.checked } : f)
-    );
+  async stageFile(path: string): Promise<void> {
+    try {
+      await this.gitService.stageFiles([path]);
+      await this.refreshStatus();
+      // Re-select as staged if it was the active file
+      if (this.selectedFile() === path) {
+        await this.selectFile(path, true);
+      }
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 
-  stageAll() {}
-  unstageAll() {}
+  async unstageFile(path: string): Promise<void> {
+    try {
+      await this.gitService.unstageFiles([path]);
+      await this.refreshStatus();
+      if (this.selectedFile() === path) {
+        await this.selectFile(path, false);
+      }
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async stageAll(): Promise<void> {
+    const paths = this.unstagedFiles().map(f => f.path);
+    if (paths.length === 0) return;
+    try {
+      await this.gitService.stageFiles(paths);
+      await this.refreshStatus();
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async unstageAll(): Promise<void> {
+    const paths = this.stagedFiles().map(f => f.path);
+    if (paths.length === 0) return;
+    try {
+      await this.gitService.unstageFiles(paths);
+      await this.refreshStatus();
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async onCommitDone(): Promise<void> {
+    this.clearSelection();
+    await this.refreshStatus();
+  }
+
+  private clearSelection(): void {
+    this.selectedFile.set('');
+    this.currentDiffFile.set('');
+    this.currentDiffPath.set('');
+    this.diffLines.set([]);
+  }
 }
