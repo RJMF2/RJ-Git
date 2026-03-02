@@ -11,7 +11,7 @@ Permissions and Safety:
 - Never commit secrets, API keys, or large binary files not already tracked.
 
 
-When committing Changes:
+When committing changes:
 1. Review the changes using `git status` and `git diff`.
 2. Use `git add .` if did not been asked to stage specific files, if specific files are mentioned use `git add <files>`.
 3. Create a commit strictly following the [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) specification:
