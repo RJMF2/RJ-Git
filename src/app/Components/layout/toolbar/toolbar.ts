@@ -88,6 +88,7 @@ export class ToolbarComponent implements OnInit {
 
     effect(() => {
       const repo = this.currentRepo();
+      this.repoService.branchVersion(); // re-run when branches change
       if (repo) {
         this.loadCurrentBranch();
       } else {

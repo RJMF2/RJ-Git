@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FileEntry } from '../Components/changes/file-item/file-item';
-import { DiffLineData } from '../Components/diff/diff-line/diff-line';
+import { DiffLineData } from '../Components/shared/diff-viewer';
 
 @Injectable({
   providedIn: 'root',

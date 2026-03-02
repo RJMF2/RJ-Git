@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('api', {
 
   // Git log & history
   gitLog: (branch: string) => ipcRenderer.invoke('git:log', branch),
+  gitShowFiles: (commitHash: string) => ipcRenderer.invoke('git:show:files', commitHash),
+  gitShowFileDiff: (commitHash: string, filePath: string) => ipcRenderer.invoke('git:show:file-diff', commitHash, filePath),
 
   // Git branches
   gitBranch: () => ipcRenderer.invoke('git:branch'),

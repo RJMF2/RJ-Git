@@ -1,9 +1,8 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FileListComponent } from '../file-list/file-list';
 import { CommitMessageComponent } from '../commit-message/commit-message';
-import { DiffViewerComponent } from '../../diff/diff-viewer/diff-viewer';
+import { DiffViewerComponent, DiffLineData } from '../../shared/diff-viewer';
 import { FileEntry } from '../file-item/file-item';
-import { DiffLineData } from '../../diff/diff-line/diff-line';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
 
 @Component({
@@ -116,8 +115,9 @@ export class ChangesViewComponent implements OnInit {
     try {
       const lines = await this.gitService.getDiff(path, staged);
       this.diffLines.set(lines);
-    } catch {
+    } catch (e: unknown) {
       this.diffLines.set([]);
+      this.error.set(e instanceof Error ? e.message : String(e));
     }
   }
 

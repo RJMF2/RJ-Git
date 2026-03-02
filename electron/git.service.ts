@@ -23,7 +23,7 @@ export class GitService {
     return new Promise((resolve, reject) => {
       exec(command, { cwd: cwd ?? this.currentRepoPath ?? undefined }, (err, stdout, stderr) => {
         if (err) reject(stderr || err.message);
-        else resolve(stdout.trim());
+        else resolve(stdout.trimEnd());
       });
     });
   }
@@ -103,22 +103,22 @@ export class GitService {
 
     ipcMain.handle('git:add', async (_event, files: string[]) => {
       const fileArgs = files.map(f => `"${f}"`).join(' ');
-      return this.run(`git add ${fileArgs}`);
+      return this.run(`git add -- ${fileArgs}`);
     });
 
     ipcMain.handle('git:reset', async (_event, files: string[]) => {
       const fileArgs = files.map(f => `"${f}"`).join(' ');
-      return this.run(`git reset HEAD ${fileArgs}`);
+      return this.run(`git reset HEAD -- ${fileArgs}`);
     });
 
     ipcMain.handle('git:diff', async (_event, files: string[]) => {
       const fileArgs = files.length > 0 ? files.map(f => `"${f}"`).join(' ') : '';
-      return this.run(`git diff ${fileArgs}`);
+      return this.run(`git diff -- ${fileArgs}`);
     });
 
     ipcMain.handle('git:diff:staged', async (_event, files: string[]) => {
       const fileArgs = files.length > 0 ? files.map(f => `"${f}"`).join(' ') : '';
-      return this.run(`git diff --cached ${fileArgs}`);
+      return this.run(`git diff --cached -- ${fileArgs}`);
     });
 
     ipcMain.handle('git:log', async (_event, branch: string) => {
@@ -129,7 +129,7 @@ export class GitService {
     });
 
     ipcMain.handle('git:branch', async () => {
-      return this.run('git branch -a --format=%(refname:short)');
+      return this.run('git branch -a --format="%(refname:short)"');
     });
 
     ipcMain.handle('git:getCurrentBranch', async () => {
@@ -153,7 +153,7 @@ export class GitService {
     });
 
     ipcMain.handle('git:branch:search', async (_event, query: string) => {
-      const result = await this.run('git branch -a --format=%(refname:short)');
+      const result = await this.run('git branch -a --format="%(refname:short)"');
       return result
         .split('\n')
         .filter(b => b.toLowerCase().includes(query.toLowerCase()))
@@ -195,6 +195,14 @@ export class GitService {
     ipcMain.handle('git:discard', async (_event, files: string[]) => {
       const fileArgs = files.map(f => `"${f}"`).join(' ');
       return this.run(`git checkout -- ${fileArgs}`);
+    });
+
+    ipcMain.handle('git:show:files', async (_event, commitHash: string) => {
+      return this.run(`git diff-tree --no-commit-id --root -m -r --name-status "${commitHash}"`);
+    });
+
+    ipcMain.handle('git:show:file-diff', async (_event, commitHash: string, filePath: string) => {
+      return this.run(`git show "${commitHash}" --format="" -m -- "${filePath}"`);
     });
   }
 }

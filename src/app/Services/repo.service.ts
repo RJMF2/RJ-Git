@@ -12,6 +12,11 @@ export interface RepoInfo {
 })
 export class RepoService {
   currentRepo = signal<RepoInfo | null>(null);
+  branchVersion = signal(0);
+
+  notifyBranchChanged(): void {
+    this.branchVersion.update(v => v + 1);
+  }
 
   constructor(private router: Router) {
     this.restoreCurrent();
