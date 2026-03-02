@@ -46,6 +46,7 @@ This is a GIT GUI desktop application built with Electron and Angular.
 ## Claude Skills
 
 - **Git Workflow**: Claude is equipped with a git workflow skill to manage version control operations. Read `.claude/skills/git-workflow/SKILL.md` for specific instructions on how Claude should handle commits, pushes, fetches, and branch management.
+- **GitHub PR Management**: Claude can natively manage GitHub Pull Requests. Read `.claude/skills/github-pr/SKILL.md` for instructions on creating, reviewing, merging, and declining PRs via the `gh` CLI.
 
 ## Important Notes
 

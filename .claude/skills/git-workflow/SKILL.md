@@ -1,5 +1,5 @@
 ---
-name: git-commands
+name: git-workflow
 description: use all git commands to manage version control operations within the project using the native `git` CLI like (stage, unstage, commit, discard changes, stash, pop, apply, drop, push, fetch, pull, branch, checkout, merge, cherry-pick, reset, revert, etc).
 ---
 
@@ -13,7 +13,7 @@ Permissions and Safety:
 
 When committing Changes:
 1. Review the changes using `git status` and `git diff`.
-2. Stage relevant files using `git add <files>` or use `git add .` if you did not been asked to stage specific files.
+2. Use `git add .` if did not been asked to stage specific files, if specific files are mentioned use `git add <files>`.
 3. Create a commit strictly following the [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) specification:
    - Format: `<type>[optional scope]: <description> [optional body] [optional footer(s)]`
    - **Allowed Types**: 
