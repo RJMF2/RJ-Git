@@ -7,15 +7,6 @@ import {
   HostListener,
   ElementRef,
 } from '@angular/core';
-import {
-  Component,
-  OnInit,
-  signal,
-  effect,
-  computed,
-  HostListener,
-  ElementRef,
-} from '@angular/core';
 import { Router } from '@angular/router';
 import { RepoService } from '../../../Services/repo.service';
 import {
@@ -286,11 +277,6 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
         <div class="flex-1"></div>
         <span class="text-xs text-text-secondary/40 select-none">No repository open</span>
       }
-      @else {
-        <!-- No repo: just spacer + hint -->
-        <div class="flex-1"></div>
-        <span class="text-xs text-text-secondary/40 select-none">No repository open</span>
-      }
     </header>
   `,
 })
@@ -314,28 +300,10 @@ export class ToolbarComponent implements OnInit {
   localBranches = computed(() => this.filteredBranches().filter((b) => !b.isRemote));
   remoteBranches = computed(() => this.filteredBranches().filter((b) => b.isRemote));
 
-  branchDropdownOpen = signal(false);
-  branchSearch = signal('');
-  branches = signal<BranchInfo[]>([]);
-  loadingBranches = signal(false);
-  switchingBranch = signal(false);
-  pullingBranch = signal(false);
-  pushingBranch = signal(false);
-
-  filteredBranches = computed(() => {
-    const q = this.branchSearch().toLowerCase();
-    return q ? this.branches().filter((b) => b.name.toLowerCase().includes(q)) : this.branches();
-  });
-
-  localBranches = computed(() => this.filteredBranches().filter((b) => !b.isRemote));
-  remoteBranches = computed(() => this.filteredBranches().filter((b) => b.isRemote));
-
   constructor(
     private repoService: RepoService,
     private branchService: GitBranchCommandsService,
-    private branchService: GitBranchCommandsService,
     private router: Router,
-    private elRef: ElementRef,
     private elRef: ElementRef,
   ) {
     this.currentRepo = this.repoService.currentRepo;
@@ -372,22 +340,6 @@ export class ToolbarComponent implements OnInit {
     }
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (this.branchDropdownOpen() && !this.elRef.nativeElement.contains(event.target)) {
-      this.branchDropdownOpen.set(false);
-      this.branchSearch.set('');
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.branchDropdownOpen()) {
-      this.branchDropdownOpen.set(false);
-      this.branchSearch.set('');
-    }
-  }
-
   private async loadCurrentBranch(): Promise<void> {
     try {
       const branch = await window.api.gitGetCurrentBranch();
@@ -395,66 +347,6 @@ export class ToolbarComponent implements OnInit {
     } catch {
       this.currentBranch.set('unknown');
     }
-  }
-
-  async toggleBranchDropdown(): Promise<void> {
-    const isOpen = this.branchDropdownOpen();
-    if (isOpen) {
-      this.branchDropdownOpen.set(false);
-      this.branchSearch.set('');
-    } else {
-      this.branchDropdownOpen.set(true);
-      this.branchSearch.set('');
-      await this.loadBranches();
-    }
-  }
-
-  private async loadBranches(): Promise<void> {
-    this.loadingBranches.set(true);
-    try {
-      const bs = await this.branchService.getBranches();
-      this.branches.set(bs);
-    } catch {
-      this.branches.set([]);
-    } finally {
-      this.loadingBranches.set(false);
-    }
-  }
-
-  async selectBranch(branch: BranchInfo): Promise<void> {
-    if (branch.isCurrent || branch.isRemote) {
-      this.branchDropdownOpen.set(false);
-      this.branchSearch.set('');
-      return;
-    }
-    this.switchingBranch.set(true);
-    this.branchDropdownOpen.set(false);
-    this.branchSearch.set('');
-    try {
-      await this.branchService.switchBranch(branch.name);
-      this.currentBranch.set(branch.name);
-      this.repoService.branchVersion.update((v) => v + 1);
-    } catch {
-      // silently ignore – branch already handled in branches view
-    } finally {
-      this.switchingBranch.set(false);
-    }
-  }
-
-  onBranchSearch(event: Event): void {
-    this.branchSearch.set((event.target as HTMLInputElement).value);
-  }
-
-  onPull(): void {
-    // Pull is a UI affordance — wired up here for future IPC integration
-    this.pullingBranch.set(true);
-    setTimeout(() => this.pullingBranch.set(false), 1500);
-  }
-
-  onPush(): void {
-    // Push is a UI affordance — wired up here for future IPC integration
-    this.pushingBranch.set(true);
-    setTimeout(() => this.pushingBranch.set(false), 1500);
   }
 
   async toggleBranchDropdown(): Promise<void> {
