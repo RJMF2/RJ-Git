@@ -7,85 +7,114 @@ import {
   HostListener,
   ElementRef,
 } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  signal,
+  effect,
+  computed,
+  HostListener,
+  ElementRef,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { RepoService } from '../../../Services/repo.service';
-import { GitBranchCommandsService, BranchInfo } from '../../../Services/git-branch-commands.service';
+import {
+  GitBranchCommandsService,
+  BranchInfo,
+} from '../../../Services/git-branch-commands.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-toolbar',
   imports: [SvgIconComponent],
-  styles: [`
-    .toolbar-btn {
-      position: relative;
-      overflow: hidden;
-    }
-    .toolbar-btn::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(255,255,255,0.06);
-      opacity: 0;
-      transition: opacity 0.15s ease;
-    }
-    .toolbar-btn:hover::after {
-      opacity: 1;
-    }
-    .branch-dropdown {
-      animation: dropIn 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
-      transform-origin: top center;
-    }
-    @keyframes dropIn {
-      from { opacity: 0; transform: translateY(-6px) scaleY(0.95); }
-      to   { opacity: 1; transform: translateY(0) scaleY(1); }
-    }
-    .branch-item {
-      position: relative;
-      transition: background 0.1s ease;
-    }
-    .branch-item::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 4px; bottom: 4px;
-      width: 2px;
-      border-radius: 1px;
-      background: var(--color-accent, #6366f1);
-      opacity: 0;
-      transition: opacity 0.1s ease;
-    }
-    .branch-item.is-current::before {
-      opacity: 1;
-    }
-    .spin {
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
-    .action-loading {
-      opacity: 0.5;
-      pointer-events: none;
-    }
-    .chevron-icon {
-      transition: transform 0.18s ease;
-    }
-    .chevron-icon.open {
-      transform: rotate(180deg);
-    }
-    .separator {
-      width: 1px;
-      height: 20px;
-      background: var(--color-border, rgba(255,255,255,0.08));
-    }
-  `],
+  styles: [
+    `
+      .toolbar-btn {
+        position: relative;
+        overflow: hidden;
+      }
+      .toolbar-btn::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.06);
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+      .toolbar-btn:hover::after {
+        opacity: 1;
+      }
+      .branch-dropdown {
+        animation: dropIn 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
+        transform-origin: top center;
+      }
+      @keyframes dropIn {
+        from {
+          opacity: 0;
+          transform: translateY(-6px) scaleY(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scaleY(1);
+        }
+      }
+      .branch-item {
+        position: relative;
+        transition: background 0.1s ease;
+      }
+      .branch-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 4px;
+        bottom: 4px;
+        width: 2px;
+        border-radius: 1px;
+        background: var(--color-accent, #6366f1);
+        opacity: 0;
+        transition: opacity 0.1s ease;
+      }
+      .branch-item.is-current::before {
+        opacity: 1;
+      }
+      .spin {
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .action-loading {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .chevron-icon {
+        transition: transform 0.18s ease;
+      }
+      .chevron-icon.open {
+        transform: rotate(180deg);
+      }
+      .separator {
+        width: 1px;
+        height: 20px;
+        background: var(--color-border, rgba(255, 255, 255, 0.08));
+      }
+    `,
+  ],
   template: `
-    <header class="flex items-center h-11 px-3 bg-bg-secondary border-b border-border gap-2 relative z-50">
-
+    <header
+      class="flex items-center h-11 px-3 bg-bg-secondary border-b border-border gap-2 relative z-50"
+    >
       <!-- App wordmark -->
       <div class="flex items-center gap-1.5 mr-1 select-none">
         <app-svg-icon name="git-logo" class="w-4 h-4 text-accent shrink-0" />
-        <span class="text-xs font-bold tracking-widest text-text-primary uppercase font-mono">RJGit</span>
+        <span class="text-xs font-bold tracking-widest text-text-primary uppercase font-mono"
+          >RJGit</span
+        >
       </div>
 
       <div class="separator"></div>
@@ -115,16 +144,24 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
             @if (switchingBranch()) {
               <app-svg-icon name="spinner" class="w-3 h-3 spin text-accent shrink-0" />
             } @else {
-              <app-svg-icon name="chevron-down" class="chevron-icon w-3 h-3 text-text-secondary shrink-0" [class.open]="branchDropdownOpen()" />
+              <app-svg-icon
+                name="chevron-down"
+                class="chevron-icon w-3 h-3 text-text-secondary shrink-0"
+                [class.open]="branchDropdownOpen()"
+              />
             }
           </button>
 
           <!-- Branch dropdown panel -->
           @if (branchDropdownOpen()) {
-            <div class="branch-dropdown absolute top-full left-0 mt-1.5 w-64 rounded-lg bg-bg-secondary border border-border shadow-2xl overflow-hidden">
+            <div
+              class="branch-dropdown absolute top-full left-0 mt-1.5 w-64 rounded-lg bg-bg-secondary border border-border shadow-2xl overflow-hidden"
+            >
               <!-- Search -->
               <div class="p-2 border-b border-border">
-                <div class="flex items-center gap-2 px-2.5 py-1.5 rounded bg-bg-tertiary border border-border">
+                <div
+                  class="flex items-center gap-2 px-2.5 py-1.5 rounded bg-bg-tertiary border border-border"
+                >
                   <app-svg-icon name="search" class="w-3.5 h-3.5 text-text-secondary shrink-0" />
                   <input
                     type="text"
@@ -150,7 +187,10 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
                   <!-- Local branches -->
                   @if (localBranches().length > 0) {
                     <div class="px-3 pt-1.5 pb-1">
-                      <span class="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/50">Local</span>
+                      <span
+                        class="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/50"
+                        >Local</span
+                      >
                     </div>
                     @for (branch of localBranches(); track branch.name) {
                       <button
@@ -158,8 +198,17 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
                         class="branch-item w-full flex items-center gap-2.5 pl-4 pr-3 py-2 text-left hover:bg-bg-hover"
                         [class.is-current]="branch.isCurrent"
                       >
-                        <app-svg-icon name="branch" class="w-3.5 h-3.5 shrink-0" [class]="branch.isCurrent ? 'text-accent' : 'text-text-secondary/50'" />
-                        <span class="text-xs font-mono truncate flex-1" [class]="branch.isCurrent ? 'text-accent font-semibold' : 'text-text-primary'">
+                        <app-svg-icon
+                          name="branch"
+                          class="w-3.5 h-3.5 shrink-0"
+                          [class]="branch.isCurrent ? 'text-accent' : 'text-text-secondary/50'"
+                        />
+                        <span
+                          class="text-xs font-mono truncate flex-1"
+                          [class]="
+                            branch.isCurrent ? 'text-accent font-semibold' : 'text-text-primary'
+                          "
+                        >
                           {{ branch.name }}
                         </span>
                         @if (branch.isCurrent) {
@@ -172,15 +221,23 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
                   <!-- Remote branches -->
                   @if (remoteBranches().length > 0) {
                     <div class="px-3 pt-2.5 pb-1 mt-0.5 border-t border-border/50">
-                      <span class="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/50">Remote</span>
+                      <span
+                        class="text-[10px] font-semibold uppercase tracking-widest text-text-secondary/50"
+                        >Remote</span
+                      >
                     </div>
                     @for (branch of remoteBranches(); track branch.name) {
                       <button
                         (click)="selectBranch(branch)"
                         class="branch-item w-full flex items-center gap-2.5 pl-4 pr-3 py-2 text-left hover:bg-bg-hover"
                       >
-                        <app-svg-icon name="globe" class="w-3.5 h-3.5 text-text-secondary/40 shrink-0" />
-                        <span class="text-xs font-mono truncate flex-1 text-text-secondary">{{ branch.name }}</span>
+                        <app-svg-icon
+                          name="globe"
+                          class="w-3.5 h-3.5 text-text-secondary/40 shrink-0"
+                        />
+                        <span class="text-xs font-mono truncate flex-1 text-text-secondary">{{
+                          branch.name
+                        }}</span>
                       </button>
                     }
                   }
@@ -190,6 +247,8 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
           }
         </div>
 
+        <!-- Spacer -->
+        <div class="flex-1"></div>
         <!-- Spacer -->
         <div class="flex-1"></div>
 
@@ -222,8 +281,12 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
           }
           Push
         </button>
-
       } @else {
+        <!-- No repo: just spacer + hint -->
+        <div class="flex-1"></div>
+        <span class="text-xs text-text-secondary/40 select-none">No repository open</span>
+      }
+      @else {
         <!-- No repo: just spacer + hint -->
         <div class="flex-1"></div>
         <span class="text-xs text-text-secondary/40 select-none">No repository open</span>
@@ -245,18 +308,34 @@ export class ToolbarComponent implements OnInit {
 
   filteredBranches = computed(() => {
     const q = this.branchSearch().toLowerCase();
-    return q
-      ? this.branches().filter(b => b.name.toLowerCase().includes(q))
-      : this.branches();
+    return q ? this.branches().filter((b) => b.name.toLowerCase().includes(q)) : this.branches();
   });
 
-  localBranches = computed(() => this.filteredBranches().filter(b => !b.isRemote));
-  remoteBranches = computed(() => this.filteredBranches().filter(b => b.isRemote));
+  localBranches = computed(() => this.filteredBranches().filter((b) => !b.isRemote));
+  remoteBranches = computed(() => this.filteredBranches().filter((b) => b.isRemote));
+
+  branchDropdownOpen = signal(false);
+  branchSearch = signal('');
+  branches = signal<BranchInfo[]>([]);
+  loadingBranches = signal(false);
+  switchingBranch = signal(false);
+  pullingBranch = signal(false);
+  pushingBranch = signal(false);
+
+  filteredBranches = computed(() => {
+    const q = this.branchSearch().toLowerCase();
+    return q ? this.branches().filter((b) => b.name.toLowerCase().includes(q)) : this.branches();
+  });
+
+  localBranches = computed(() => this.filteredBranches().filter((b) => !b.isRemote));
+  remoteBranches = computed(() => this.filteredBranches().filter((b) => b.isRemote));
 
   constructor(
     private repoService: RepoService,
     private branchService: GitBranchCommandsService,
+    private branchService: GitBranchCommandsService,
     private router: Router,
+    private elRef: ElementRef,
     private elRef: ElementRef,
   ) {
     this.currentRepo = this.repoService.currentRepo;
@@ -264,16 +343,34 @@ export class ToolbarComponent implements OnInit {
     effect(() => {
       const repo = this.currentRepo();
       this.repoService.branchVersion();
+      this.repoService.branchVersion();
       if (repo) {
         this.loadCurrentBranch();
       } else {
         this.currentBranch.set('');
+        this.branchDropdownOpen.set(false);
         this.branchDropdownOpen.set(false);
       }
     });
   }
 
   ngOnInit(): void {}
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.branchDropdownOpen() && !this.elRef.nativeElement.contains(event.target)) {
+      this.branchDropdownOpen.set(false);
+      this.branchSearch.set('');
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.branchDropdownOpen()) {
+      this.branchDropdownOpen.set(false);
+      this.branchSearch.set('');
+    }
+  }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -336,7 +433,67 @@ export class ToolbarComponent implements OnInit {
     try {
       await this.branchService.switchBranch(branch.name);
       this.currentBranch.set(branch.name);
-      this.repoService.branchVersion.update(v => v + 1);
+      this.repoService.branchVersion.update((v) => v + 1);
+    } catch {
+      // silently ignore – branch already handled in branches view
+    } finally {
+      this.switchingBranch.set(false);
+    }
+  }
+
+  onBranchSearch(event: Event): void {
+    this.branchSearch.set((event.target as HTMLInputElement).value);
+  }
+
+  onPull(): void {
+    // Pull is a UI affordance — wired up here for future IPC integration
+    this.pullingBranch.set(true);
+    setTimeout(() => this.pullingBranch.set(false), 1500);
+  }
+
+  onPush(): void {
+    // Push is a UI affordance — wired up here for future IPC integration
+    this.pushingBranch.set(true);
+    setTimeout(() => this.pushingBranch.set(false), 1500);
+  }
+
+  async toggleBranchDropdown(): Promise<void> {
+    const isOpen = this.branchDropdownOpen();
+    if (isOpen) {
+      this.branchDropdownOpen.set(false);
+      this.branchSearch.set('');
+    } else {
+      this.branchDropdownOpen.set(true);
+      this.branchSearch.set('');
+      await this.loadBranches();
+    }
+  }
+
+  private async loadBranches(): Promise<void> {
+    this.loadingBranches.set(true);
+    try {
+      const bs = await this.branchService.getBranches();
+      this.branches.set(bs);
+    } catch {
+      this.branches.set([]);
+    } finally {
+      this.loadingBranches.set(false);
+    }
+  }
+
+  async selectBranch(branch: BranchInfo): Promise<void> {
+    if (branch.isCurrent || branch.isRemote) {
+      this.branchDropdownOpen.set(false);
+      this.branchSearch.set('');
+      return;
+    }
+    this.switchingBranch.set(true);
+    this.branchDropdownOpen.set(false);
+    this.branchSearch.set('');
+    try {
+      await this.branchService.switchBranch(branch.name);
+      this.currentBranch.set(branch.name);
+      this.repoService.branchVersion.update((v) => v + 1);
     } catch {
       // silently ignore – branch already handled in branches view
     } finally {
