@@ -1,10 +1,11 @@
 import { Component, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GitBranchCommandsService } from '../../../Services/git-branch-commands.service';
+import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-branch-create-form',
-  imports: [FormsModule],
+  imports: [FormsModule, SvgIconComponent],
   template: `
     <div class="px-3 py-2 border-b border-border">
       <div class="flex items-center gap-2">
@@ -19,10 +20,7 @@ import { GitBranchCommandsService } from '../../../Services/git-branch-commands.
           [disabled]="creating()"
           class="px-3 py-1.5 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-opacity disabled:opacity-50">
           @if (creating()) {
-            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-            </svg>
+            <app-svg-icon name="spinner" class="w-4 h-4 animate-spin" />
           } @else {
             Create
           }

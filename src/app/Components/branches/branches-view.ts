@@ -7,13 +7,14 @@ import { MergeConfirmComponent } from './merge-confirm/merge-confirm';
 import { ContextMenuComponent, ContextMenuItem } from '../shared/context-menu/context-menu';
 import { GitBranchCommandsService, BranchInfo } from '../../Services/git-branch-commands.service';
 import { RepoService } from '../../Services/repo.service';
+import { SvgIconComponent } from '../shared/svg-icon/svg-icon';
 
 type RightPanelMode = 'empty' | 'detail' | 'merge';
 type TabMode = 'local' | 'remote';
 
 @Component({
   selector: 'app-branches-view',
-  imports: [FormsModule, BranchItemComponent, BranchCreateFormComponent, BranchDetailComponent, MergeConfirmComponent, ContextMenuComponent],
+  imports: [FormsModule, BranchItemComponent, BranchCreateFormComponent, BranchDetailComponent, MergeConfirmComponent, ContextMenuComponent, SvgIconComponent],
   template: `
     <div class="flex h-full">
       <!-- Left panel -->
@@ -22,9 +23,7 @@ type TabMode = 'local' | 'remote';
         <!-- Search -->
         <div class="px-3 pt-3 pb-2">
           <div class="relative">
-            <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary/50" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-            </svg>
+            <app-svg-icon name="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary/50" />
             <input
               type="text"
               [(ngModel)]="searchQuery"
@@ -58,10 +57,7 @@ type TabMode = 'local' | 'remote';
         <div class="flex-1 overflow-auto px-2 py-1">
           @if (loading()) {
             <div class="flex items-center justify-center h-32">
-              <svg class="w-5 h-5 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-              </svg>
+              <app-svg-icon name="spinner" class="w-5 h-5 animate-spin text-accent" />
             </div>
           } @else if (filteredBranches().length === 0) {
             <div class="flex items-center justify-center h-32 text-sm text-text-secondary">
@@ -118,9 +114,7 @@ type TabMode = 'local' | 'remote';
           @default {
             <div class="flex items-center justify-center h-full">
               <div class="text-center">
-                <svg class="w-16 h-16 mx-auto text-text-secondary/30 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" />
-                </svg>
+                <app-svg-icon name="branch" class="w-16 h-16 mx-auto text-text-secondary/30 mb-4" />
                 <h2 class="text-lg font-semibold text-text-primary mb-1">Branches</h2>
                 <p class="text-sm text-text-secondary">Select a branch to view details</p>
               </div>
