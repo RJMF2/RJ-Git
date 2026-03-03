@@ -2,10 +2,11 @@ import { Component, input, output, signal, effect, inject } from '@angular/core'
 import { BranchInfo, CommitInfo, CommitFileInfo, GitBranchCommandsService } from '../../../Services/git-branch-commands.service';
 import { DiffViewerComponent } from '../../shared/diff-viewer';
 import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
+import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-branch-detail',
-  imports: [DiffViewerComponent],
+  imports: [DiffViewerComponent, SvgIconComponent],
   styles: [`
     .commit-item {
       position: relative;
@@ -50,9 +51,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
       <div class="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-border bg-bg-secondary">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <svg class="w-4 h-4 text-text-secondary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" />
-            </svg>
+            <app-svg-icon name="branch" class="w-4 h-4 text-text-secondary shrink-0" />
             <h2 class="text-sm font-semibold text-text-primary font-mono truncate">{{ branch().name }}</h2>
             @if (branch().isCurrent) {
               <span class="inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 border border-green-500/20 shrink-0">
@@ -75,9 +74,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
               (click)="switchClick.emit()"
               title="Switch to this branch"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-white accent-gradient hover:opacity-90 transition-opacity">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-              </svg>
+              <app-svg-icon name="switch-arrows" class="w-3.5 h-3.5" />
               Switch
             </button>
           }
@@ -86,9 +83,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
               (click)="mergeClick.emit()"
               title="Merge into current branch"
               class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-text-primary bg-bg-tertiary border border-border hover:bg-bg-hover transition-colors">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
-              </svg>
+              <app-svg-icon name="merge" class="w-3.5 h-3.5" />
               Merge
             </button>
           }
@@ -97,9 +92,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
               (click)="deleteClick.emit()"
               title="Delete branch"
               class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-red-400 bg-red-500/8 border border-red-500/15 hover:bg-red-500/15 transition-colors">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-              </svg>
+              <app-svg-icon name="trash" class="w-3.5 h-3.5" />
               Delete
             </button>
           }
@@ -123,10 +116,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
           <div class="flex-1 overflow-auto">
             @if (loadingCommits()) {
               <div class="flex items-center justify-center py-10">
-                <svg class="w-4 h-4 spinner text-accent" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
+                <app-svg-icon name="spinner" class="w-4 h-4 spinner text-accent" />
               </div>
             } @else if (commits().length === 0) {
               <div class="flex items-center justify-center py-10">
@@ -170,10 +160,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
             <div class="flex-1 overflow-auto">
               @if (loadingFiles()) {
                 <div class="flex items-center justify-center py-10">
-                  <svg class="w-4 h-4 spinner text-accent" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                  </svg>
+                  <app-svg-icon name="spinner" class="w-4 h-4 spinner text-accent" />
                 </div>
               } @else if (commitFiles().length === 0) {
                 <div class="flex items-center justify-center py-8">
@@ -192,9 +179,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
                         class="text-xs font-bold font-mono w-4 shrink-0 text-center"
                         [class]="fileStatusColor(file.status)">{{ file.status }}</span>
                       <!-- File icon -->
-                      <svg class="w-3.5 h-3.5 text-text-secondary/50 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                      </svg>
+                      <app-svg-icon name="file-document" class="w-3.5 h-3.5 text-text-secondary/50 shrink-0" />
                       <!-- File name -->
                       <div class="flex-1 min-w-0">
                         <p class="text-xs text-text-primary truncate leading-snug">{{ file.name }}</p>
@@ -213,10 +198,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
           <div class="flex-1 overflow-hidden">
             @if (loadingDiff()) {
               <div class="flex items-center justify-center h-full">
-                <svg class="w-5 h-5 spinner text-accent" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
+                <app-svg-icon name="spinner" class="w-5 h-5 spinner text-accent" />
               </div>
             } @else {
               <app-diff-viewer
@@ -231,9 +213,7 @@ import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
           <!-- Empty state: no commit selected -->
           <div class="flex-1 flex items-center justify-center">
             <div class="text-center">
-              <svg class="w-10 h-10 mx-auto text-text-secondary/20 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-              </svg>
+              <app-svg-icon name="code-brackets" class="w-10 h-10 mx-auto text-text-secondary/20 mb-3" />
               <p class="text-xs text-text-secondary">Select a commit to inspect changes</p>
             </div>
           </div>

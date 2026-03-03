@@ -1,8 +1,10 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { RepoInfo, RepoService } from '../../Services/repo.service';
+import { SvgIconComponent } from '../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-repositories-view',
+  imports: [SvgIconComponent],
   template: `
     <div class="flex flex-col h-full bg-bg-primary">
       <!-- Header -->
@@ -12,9 +14,7 @@ import { RepoInfo, RepoService } from '../../Services/repo.service';
           (click)="openFolder()"
           class="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-opacity"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
+          <app-svg-icon name="plus" class="w-4 h-4" />
           Open Repository
         </button>
       </div>
@@ -23,26 +23,19 @@ import { RepoInfo, RepoService } from '../../Services/repo.service';
       <div class="flex-1 overflow-y-auto p-4">
         @if (loading()) {
           <div class="flex items-center justify-center h-32">
-            <svg class="w-6 h-6 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-            </svg>
+            <app-svg-icon name="spinner" class="w-6 h-6 animate-spin text-accent" />
           </div>
         } @else if (recentRepos().length === 0) {
           <!-- Empty state -->
           <div class="flex flex-col items-center justify-center h-full min-h-64 text-center">
-            <svg class="w-16 h-16 mx-auto text-text-secondary/30 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
-            </svg>
+            <app-svg-icon name="folder" class="w-16 h-16 mx-auto text-text-secondary/30 mb-4" />
             <h2 class="text-base font-semibold text-text-primary mb-1">No repositories yet</h2>
             <p class="text-sm text-text-secondary mb-4">Open a folder to get started</p>
             <button
               (click)="openFolder()"
               class="flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-bg-tertiary border border-border text-text-primary hover:bg-bg-hover transition-colors"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.5 0V6A2.25 2.25 0 0 1 6 3.75h3.879a1.5 1.5 0 0 1 1.06.44l2.122 2.12a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 9v.776" />
-              </svg>
+              <app-svg-icon name="folder-open" class="w-4 h-4" />
               Browse for folder
             </button>
           </div>
@@ -58,9 +51,7 @@ import { RepoInfo, RepoService } from '../../Services/repo.service';
                 >
                   <!-- Repo icon -->
                   <div class="flex-shrink-0 w-9 h-9 rounded-md bg-bg-tertiary border border-border flex items-center justify-center">
-                    <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
-                    </svg>
+                    <app-svg-icon name="folder" class="w-4 h-4 text-accent" />
                   </div>
 
                   <!-- Repo info -->
@@ -78,9 +69,7 @@ import { RepoInfo, RepoService } from '../../Services/repo.service';
                     (click)="removeRepo($event, repo.path)"
                     title="Remove from list"
                   >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-                    </svg>
+                    <app-svg-icon name="close" class="w-4 h-4" />
                   </button>
                 </div>
               }

@@ -4,10 +4,11 @@ import { CommitMessageComponent } from '../commit-message/commit-message';
 import { DiffViewerComponent, DiffLineData } from '../../shared/diff-viewer';
 import { FileEntry } from '../file-item/file-item';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
+import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-changes-view',
-  imports: [FileListComponent, CommitMessageComponent, DiffViewerComponent],
+  imports: [FileListComponent, CommitMessageComponent, DiffViewerComponent, SvgIconComponent],
   template: `
     <div class="flex h-full">
       <!-- Left panel: file lists + commit message -->
@@ -15,10 +16,7 @@ import { GitCommitCommandsService } from '../../../Services/git-commit-commands.
         <div class="flex-1 overflow-auto">
           @if (loading()) {
             <div class="flex items-center justify-center h-32">
-              <svg class="w-5 h-5 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-              </svg>
+              <app-svg-icon name="spinner" class="w-5 h-5 animate-spin text-accent" />
             </div>
           } @else {
             <app-file-list
