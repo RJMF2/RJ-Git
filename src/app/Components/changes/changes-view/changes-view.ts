@@ -5,60 +5,102 @@ import { DiffViewerComponent, DiffLineData } from '../../shared/diff-viewer';
 import { FileEntry } from '../file-item/file-item';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
+import { StashViewComponent } from '../stash-view/stash-view';
+
+type ActiveTab = 'changes' | 'stash';
 
 @Component({
   selector: 'app-changes-view',
-  imports: [FileListComponent, CommitMessageComponent, DiffViewerComponent, SvgIconComponent],
+  imports: [FileListComponent, CommitMessageComponent, DiffViewerComponent, SvgIconComponent, StashViewComponent],
   template: `
-    <div class="flex h-full">
-      <!-- Left panel: file lists + commit message -->
-      <div class="flex flex-col w-80 min-w-[280px] border-r border-border bg-bg-secondary overflow-hidden">
-        <div class="flex-1 overflow-auto">
-          @if (loading()) {
-            <div class="flex items-center justify-center h-32">
-              <app-svg-icon name="spinner" class="w-5 h-5 animate-spin text-accent" />
+    <div class="flex flex-col h-full overflow-hidden">
+
+      <!-- Tab bar -->
+      <div class="flex border-b border-border shrink-0 bg-bg-secondary">
+        <button
+          class="px-5 py-2.5 text-xs font-medium transition-colors border-b-2"
+          [class.text-text-primary]="activeTab() === 'changes'"
+          [class.border-accent]="activeTab() === 'changes'"
+          [class.text-text-secondary]="activeTab() !== 'changes'"
+          [class.border-transparent]="activeTab() !== 'changes'"
+          (click)="setTab('changes')">
+          Changes
+        </button>
+        <button
+          class="px-5 py-2.5 text-xs font-medium transition-colors border-b-2"
+          [class.text-text-primary]="activeTab() === 'stash'"
+          [class.border-accent]="activeTab() === 'stash'"
+          [class.text-text-secondary]="activeTab() !== 'stash'"
+          [class.border-transparent]="activeTab() !== 'stash'"
+          (click)="setTab('stash')">
+          Stash
+        </button>
+      </div>
+
+      <!-- Changes: 2-panel layout -->
+      @if (activeTab() === 'changes') {
+        <div class="flex flex-1 overflow-hidden">
+
+          <!-- Left panel: file lists + commit message -->
+          <div class="flex flex-col w-80 min-w-[280px] border-r border-border bg-bg-secondary overflow-hidden">
+            <div class="flex-1 overflow-auto">
+              @if (loading()) {
+                <div class="flex items-center justify-center h-32">
+                  <app-svg-icon name="spinner" class="w-5 h-5 animate-spin text-accent" />
+                </div>
+              } @else {
+                <app-file-list
+                  title="Staged Changes"
+                  [files]="stagedFiles()"
+                  [selectedFile]="selectedFile()"
+                  actionLabel="Unstage All"
+                  (fileSelect)="selectFile($event, true)"
+                  (checkToggle)="unstageFile($event)"
+                  (stageAll)="unstageAll()" />
+
+                <app-file-list
+                  title="Unstaged Changes"
+                  [files]="unstagedFiles()"
+                  [selectedFile]="selectedFile()"
+                  actionLabel="Stage All"
+                  (fileSelect)="selectFile($event, false)"
+                  (checkToggle)="stageFile($event)"
+                  (stageAll)="stageAll()" />
+              }
             </div>
-          } @else {
-            <app-file-list
-              title="Staged Changes"
-              [files]="stagedFiles()"
-              [selectedFile]="selectedFile()"
-              actionLabel="Unstage All"
-              (fileSelect)="selectFile($event, true)"
-              (checkToggle)="unstageFile($event)"
-              (stageAll)="unstageAll()" />
 
-            <app-file-list
-              title="Unstaged Changes"
-              [files]="unstagedFiles()"
-              [selectedFile]="selectedFile()"
-              actionLabel="Stage All"
-              (fileSelect)="selectFile($event, false)"
-              (checkToggle)="stageFile($event)"
-              (stageAll)="stageAll()" />
-          }
-        </div>
+            @if (error()) {
+              <div class="mx-3 mb-2 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+                {{ error() }}
+              </div>
+            }
 
-        @if (error()) {
-          <div class="mx-3 mb-2 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-            {{ error() }}
+            <app-commit-message (commitDone)="onCommitDone()" />
           </div>
-        }
 
-        <app-commit-message (commitDone)="onCommitDone()" />
-      </div>
+          <!-- Right panel: diff viewer -->
+          <div class="flex-1 p-3 overflow-hidden">
+            <app-diff-viewer
+              [fileName]="currentDiffFile()"
+              [filePath]="currentDiffPath()"
+              [lines]="diffLines()" />
+          </div>
+        </div>
+      }
 
-      <!-- Right panel: diff viewer -->
-      <div class="flex-1 p-3 overflow-hidden">
-        <app-diff-viewer
-          [fileName]="currentDiffFile()"
-          [filePath]="currentDiffPath()"
-          [lines]="diffLines()" />
-      </div>
+      <!-- Stash: 3-panel layout (handled entirely inside stash-view) -->
+      @if (activeTab() === 'stash') {
+        <app-stash-view
+          class="flex-1 overflow-hidden"
+          (stashApplied)="onStashApplied()" />
+      }
+
     </div>
   `,
 })
 export class ChangesViewComponent implements OnInit {
+  activeTab = signal<ActiveTab>('changes');
+
   stagedFiles = signal<FileEntry[]>([]);
   unstagedFiles = signal<FileEntry[]>([]);
   loading = signal(false);
@@ -84,7 +126,6 @@ export class ChangesViewComponent implements OnInit {
       this.stagedFiles.set(staged);
       this.unstagedFiles.set(unstaged);
 
-      // Clear selection if the selected file is no longer present
       const sel = this.selectedFile();
       if (sel) {
         const stillExists = this.selectedFileStaged()
@@ -123,7 +164,6 @@ export class ChangesViewComponent implements OnInit {
     try {
       await this.gitService.stageFiles([path]);
       await this.refreshStatus();
-      // Re-select as staged if it was the active file
       if (this.selectedFile() === path) {
         await this.selectFile(path, true);
       }
@@ -166,8 +206,17 @@ export class ChangesViewComponent implements OnInit {
     }
   }
 
+  setTab(tab: ActiveTab): void {
+    this.activeTab.set(tab);
+    this.clearSelection();
+  }
+
   async onCommitDone(): Promise<void> {
     this.clearSelection();
+    await this.refreshStatus();
+  }
+
+  async onStashApplied(): Promise<void> {
     await this.refreshStatus();
   }
 

@@ -2,6 +2,13 @@ import { Injectable } from '@angular/core';
 import { FileEntry } from '../Components/changes/file-item/file-item';
 import { DiffLineData } from '../Components/shared/diff-viewer';
 
+export interface StashEntry {
+  ref: string;
+  index: number;
+  message: string;
+  date: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -23,6 +30,64 @@ export class GitCommitCommandsService {
 
   async commit(message: string): Promise<void> {
     await window.api.gitCommit(message);
+  }
+
+  async stash(message?: string): Promise<void> {
+    await window.api.gitStash(message);
+  }
+
+  async stashList(): Promise<StashEntry[]> {
+    const raw: string = await window.api.gitStashList();
+    if (!raw) return [];
+    return raw.split('\n').filter(l => l.trim()).map(line => {
+      const [ref, message, date] = line.split('\x1f');
+      const indexMatch = ref?.match(/stash@\{(\d+)\}/);
+      return {
+        ref: ref ?? '',
+        index: indexMatch ? parseInt(indexMatch[1]) : 0,
+        message: message ?? '',
+        date: date ?? '',
+      };
+    });
+  }
+
+  async stashPop(): Promise<void> {
+    await window.api.gitPop();
+  }
+
+  async stashApply(ref: string): Promise<void> {
+    await window.api.gitApply(ref);
+  }
+
+  async stashDrop(ref: string): Promise<void> {
+    await window.api.gitDrop(ref);
+  }
+
+  async stashShowFiles(ref: string): Promise<{ status: string; path: string; name: string }[]> {
+    const raw: string = await window.api.gitStashShowFiles(ref);
+    if (!raw) return [];
+    const files: { status: string; path: string; name: string }[] = [];
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue;
+      const [status, filePath] = line.split('\t');
+      if (!filePath) continue;
+      files.push({ status, path: filePath, name: filePath.split('/').pop() ?? filePath });
+    }
+    return files;
+  }
+
+  filterStashes(stashes: StashEntry[], query: string): StashEntry[] {
+    if (!query) return stashes;
+    const lower = query.toLowerCase();
+    return stashes.filter(s =>
+      s.ref.toLowerCase().includes(lower) ||
+      s.message.toLowerCase().includes(lower)
+    );
+  }
+
+  async stashFileDiff(ref: string, filePath: string): Promise<DiffLineData[]> {
+    const raw: string = await window.api.gitStashFileDiff(ref, filePath);
+    return this.parseDiff(raw);
   }
 
   async getDiff(file: string, staged: boolean): Promise<DiffLineData[]> {

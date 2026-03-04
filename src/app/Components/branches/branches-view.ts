@@ -4,6 +4,7 @@ import { BranchItemComponent } from './branch-item/branch-item';
 import { BranchCreateFormComponent } from './branch-create-form/branch-create-form';
 import { BranchDetailComponent } from './branch-detail/branch-detail';
 import { MergeConfirmComponent } from './merge-confirm/merge-confirm';
+import { BranchRenameModalComponent } from './branch-rename-modal/branch-rename-modal';
 import { ContextMenuComponent, ContextMenuItem } from '../shared/context-menu/context-menu';
 import { GitBranchCommandsService, BranchInfo } from '../../Services/git-branch-commands.service';
 import { RepoService } from '../../Services/repo.service';
@@ -14,7 +15,7 @@ type TabMode = 'local' | 'remote';
 
 @Component({
   selector: 'app-branches-view',
-  imports: [FormsModule, BranchItemComponent, BranchCreateFormComponent, BranchDetailComponent, MergeConfirmComponent, ContextMenuComponent, SvgIconComponent],
+  imports: [FormsModule, BranchItemComponent, BranchCreateFormComponent, BranchDetailComponent, MergeConfirmComponent, BranchRenameModalComponent, ContextMenuComponent, SvgIconComponent],
   template: `
     <div class="flex h-full">
       <!-- Left panel -->
@@ -26,7 +27,8 @@ type TabMode = 'local' | 'remote';
             <app-svg-icon name="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary/50" />
             <input
               type="text"
-              [(ngModel)]="searchQuery"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
               placeholder="Search branches..."
               class="w-full pl-8 pr-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent" />
           </div>
@@ -61,8 +63,8 @@ type TabMode = 'local' | 'remote';
             </div>
           } @else if (filteredBranches().length === 0) {
             <div class="flex items-center justify-center h-32 text-sm text-text-secondary">
-              @if (searchQuery) {
-                No branches match "{{ searchQuery }}"
+              @if (searchQuery()) {
+                No branches match "{{ searchQuery() }}"
               } @else {
                 No {{ activeTab() }} branches found
               }
@@ -77,6 +79,16 @@ type TabMode = 'local' | 'remote';
                 (deleteClick)="onDeleteBranch(branch)"
                 (mergeClick)="onMergeBranch(branch)"
                 (contextMenu)="onBranchContextMenu(branch, $event)" />
+            }
+            @if (hasMore() && !searchQuery()) {
+              <div class="px-1 py-2">
+                <button
+                  (click)="loadMore()"
+                  class="w-full flex items-center justify-center gap-1.5 py-1.5 rounded text-xs text-text-secondary hover:text-text-primary bg-bg-tertiary hover:bg-bg-hover border border-border transition-colors"
+                >
+                  Load more
+                </button>
+              </div>
             }
           }
         </div>
@@ -99,7 +111,8 @@ type TabMode = 'local' | 'remote';
                 [currentBranch]="currentBranch()"
                 (switchClick)="onSwitchBranch(selectedBranch()!)"
                 (deleteClick)="onDeleteBranch(selectedBranch()!)"
-                (mergeClick)="onMergeBranch(selectedBranch()!)" />
+                (mergeClick)="onMergeBranch(selectedBranch()!)"
+                (actionPerformed)="refreshBranches()" />
             }
           }
           @case ('merge') {
@@ -130,12 +143,19 @@ type TabMode = 'local' | 'remote';
           [y]="contextMenuY()"
           (closed)="contextMenuVisible.set(false)" />
       }
+
+      @if (renamingBranch()) {
+        <app-branch-rename-modal
+          [branchName]="renamingBranch()!"
+          (confirmed)="onRenameConfirmed($event)"
+          (cancelled)="renamingBranch.set(null)" />
+      }
     </div>
   `,
 })
 export class BranchesViewComponent implements OnInit {
   allBranches = signal<BranchInfo[]>([]);
-  searchQuery = '';
+  searchQuery = signal('');
   activeTab = signal<TabMode>('local');
   selectedBranch = signal<BranchInfo | null>(null);
   currentBranch = signal('');
@@ -148,19 +168,44 @@ export class BranchesViewComponent implements OnInit {
   contextMenuX = signal(0);
   contextMenuY = signal(0);
   contextMenuBranch = signal<BranchInfo | null>(null);
+  renamingBranch = signal<string | null>(null);
 
   contextMenuItems = computed<ContextMenuItem[]>(() => {
     const branch = this.contextMenuBranch();
     if (!branch) return [];
     const items: ContextMenuItem[] = [];
 
+    // Checkout (local non-current, or remote)
     if (!branch.isCurrent && !branch.isRemote) {
       items.push({
-        label: 'Switch',
+        label: 'Checkout',
         action: () => this.onSwitchBranch(branch),
       });
     }
+    if (branch.isRemote) {
+      items.push({
+        label: 'Checkout',
+        action: () => this.onCheckoutRemoteBranch(branch),
+      });
+    }
 
+    // Rename (local only)
+    if (!branch.isRemote) {
+      items.push({
+        label: 'Rename',
+        action: () => this.onRenameBranch(branch),
+      });
+    }
+
+    // Rebase (rebase current onto selected, non-current)
+    if (!branch.isCurrent) {
+      items.push({
+        label: `Rebase onto ${branch.name}`,
+        action: () => this.onRebaseBranch(branch),
+      });
+    }
+
+    // Merge
     if (!branch.isCurrent) {
       items.push({
         label: `Merge into ${this.currentBranch()}`,
@@ -168,6 +213,20 @@ export class BranchesViewComponent implements OnInit {
       });
     }
 
+    // Pull / Push (local branches)
+    if (!branch.isRemote) {
+      items.push({
+        label: 'Pull',
+        action: () => this.onPullBranch(branch),
+        separator: items.length > 0,
+      });
+      items.push({
+        label: 'Push',
+        action: () => this.onPushBranch(branch),
+      });
+    }
+
+    // Delete (local, non-current)
     if (!branch.isCurrent && !branch.isRemote) {
       items.push({
         label: 'Delete',
@@ -180,13 +239,26 @@ export class BranchesViewComponent implements OnInit {
     return items;
   });
 
+  localDisplayCount = signal(100);
+  remoteDisplayCount = signal(100);
+
   localCount = computed(() => this.allBranches().filter(b => !b.isRemote).length);
   remoteCount = computed(() => this.allBranches().filter(b => b.isRemote).length);
 
   filteredBranches = computed(() => {
     const isRemote = this.activeTab() === 'remote';
     const tabFiltered = this.allBranches().filter(b => b.isRemote === isRemote);
-    return this.branchService.filterBranches(tabFiltered, this.searchQuery);
+    const searched = this.branchService.filterBranches(tabFiltered, this.searchQuery());
+    if (this.searchQuery()) return searched;
+    const displayCount = isRemote ? this.remoteDisplayCount() : this.localDisplayCount();
+    return tabFiltered.slice(0, displayCount);
+  });
+
+  hasMore = computed(() => {
+    const isRemote = this.activeTab() === 'remote';
+    const total = this.allBranches().filter(b => b.isRemote === isRemote).length;
+    const displayCount = isRemote ? this.remoteDisplayCount() : this.localDisplayCount();
+    return total > displayCount;
   });
 
   constructor(
@@ -208,10 +280,47 @@ export class BranchesViewComponent implements OnInit {
       ]);
       this.allBranches.set(branches);
       this.currentBranch.set(current);
+      this.localDisplayCount.set(100);
+      this.remoteDisplayCount.set(100);
+
+      // Keep selection in sync — skip during merge confirmation
+      if (this.rightPanelMode() !== 'merge') {
+        const prevSelected = this.selectedBranch();
+        if (prevSelected) {
+          const updated = branches.find(b => b.name === prevSelected.name && b.isRemote === prevSelected.isRemote);
+          if (updated) {
+            this.selectedBranch.set(updated);
+            this.rightPanelMode.set('detail');
+          } else {
+            this.selectCurrentBranch(branches);
+          }
+        } else {
+          this.selectCurrentBranch(branches);
+        }
+      }
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : String(e));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  private selectCurrentBranch(branches: BranchInfo[]): void {
+    const current = branches.find(b => b.isCurrent && !b.isRemote) ?? branches.find(b => b.isCurrent) ?? null;
+    this.selectedBranch.set(current);
+    if (current) {
+      this.rightPanelMode.set('detail');
+      this.activeTab.set(current.isRemote ? 'remote' : 'local');
+    } else {
+      this.rightPanelMode.set('empty');
+    }
+  }
+
+  loadMore(): void {
+    if (this.activeTab() === 'remote') {
+      this.remoteDisplayCount.update(c => c + 100);
+    } else {
+      this.localDisplayCount.update(c => c + 100);
     }
   }
 
@@ -220,14 +329,25 @@ export class BranchesViewComponent implements OnInit {
     this.rightPanelMode.set('detail');
   }
 
+  async onCheckoutRemoteBranch(branch: BranchInfo): Promise<void> {
+    this.error.set('');
+    try {
+      await this.branchService.checkoutRemoteBranch(branch.name);
+      this.repoService.notifyBranchChanged();
+      this.selectedBranch.set(null); // clear so refreshBranches auto-selects new current
+      await this.refreshBranches(); // selectCurrentBranch will switch to local tab
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   async onSwitchBranch(branch: BranchInfo): Promise<void> {
     this.error.set('');
     try {
       await this.branchService.switchBranch(branch.name);
       this.repoService.notifyBranchChanged();
+      this.selectedBranch.set(null); // clear so refreshBranches auto-selects new current
       await this.refreshBranches();
-      this.selectedBranch.set(null);
-      this.rightPanelMode.set('empty');
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : String(e));
     }
@@ -238,11 +358,10 @@ export class BranchesViewComponent implements OnInit {
     try {
       await this.branchService.deleteBranch(branch.name);
       this.repoService.notifyBranchChanged();
-      await this.refreshBranches();
       if (this.selectedBranch()?.name === branch.name) {
-        this.selectedBranch.set(null);
-        this.rightPanelMode.set('empty');
+        this.selectedBranch.set(null); // clear before refresh so current gets auto-selected
       }
+      await this.refreshBranches();
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : String(e));
     }
@@ -255,9 +374,10 @@ export class BranchesViewComponent implements OnInit {
 
   async onMergeComplete(): Promise<void> {
     this.repoService.notifyBranchChanged();
-    await this.refreshBranches();
     this.mergingBranch.set(null);
+    // rightPanelMode is still 'merge' here; clear it so refreshBranches restores detail
     this.rightPanelMode.set('empty');
+    await this.refreshBranches();
   }
 
   onMergeCancelled(): void {
@@ -266,6 +386,59 @@ export class BranchesViewComponent implements OnInit {
       this.rightPanelMode.set('detail');
     } else {
       this.rightPanelMode.set('empty');
+    }
+  }
+
+  onRenameBranch(branch: BranchInfo): void {
+    this.renamingBranch.set(branch.name);
+  }
+
+  async onRenameConfirmed(newName: string): Promise<void> {
+    const oldName = this.renamingBranch();
+    if (!oldName) return;
+    this.renamingBranch.set(null);
+    this.error.set('');
+    try {
+      await this.branchService.renameBranch(oldName, newName);
+      this.repoService.notifyBranchChanged();
+      // Point selection at the new name so refreshBranches finds and updates it
+      if (this.selectedBranch()?.name === oldName) {
+        const prev = this.selectedBranch()!;
+        this.selectedBranch.set({ name: newName, isRemote: prev.isRemote, isCurrent: prev.isCurrent });
+      }
+      await this.refreshBranches();
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async onRebaseBranch(branch: BranchInfo): Promise<void> {
+    this.error.set('');
+    try {
+      await this.branchService.rebaseBranch(branch.name);
+      this.repoService.notifyBranchChanged();
+      await this.refreshBranches();
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async onPullBranch(branch: BranchInfo): Promise<void> {
+    this.error.set('');
+    try {
+      await this.branchService.pullBranch(branch.name);
+      await this.refreshBranches();
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async onPushBranch(branch: BranchInfo): Promise<void> {
+    this.error.set('');
+    try {
+      await this.branchService.pushBranch(branch.name);
+    } catch (e: unknown) {
+      this.error.set(e instanceof Error ? e.message : String(e));
     }
   }
 

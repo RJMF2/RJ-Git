@@ -1,4 +1,5 @@
-import { Component, input, output, signal, effect, inject } from '@angular/core';
+import { Component, input, output, signal, computed, effect, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   BranchInfo,
   CommitInfo,
@@ -9,9 +10,22 @@ import { DiffViewerComponent } from '../../shared/diff-viewer';
 import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
+type ResetMode = 'soft' | 'mixed' | 'hard';
+
+interface ContextMenu {
+  x: number;
+  y: number;
+  commit: CommitInfo;
+}
+
+interface Toast {
+  message: string;
+  type: 'success' | 'error';
+}
+
 @Component({
   selector: 'app-branch-detail',
-  imports: [DiffViewerComponent, SvgIconComponent],
+  imports: [FormsModule, DiffViewerComponent, SvgIconComponent],
   styles: [
     `
       .commit-item {
@@ -52,6 +66,24 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
       }
       .panel-resize-handle:hover {
         background: rgba(99, 102, 241, 0.3);
+      }
+      .ctx-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 6px 12px;
+        font-size: 0.75rem;
+        text-align: left;
+        transition: background 0.1s ease;
+        white-space: nowrap;
+      }
+      .ctx-item:hover {
+        background: var(--color-bg-hover, rgba(255,255,255,0.05));
+      }
+      .ctx-item:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
       }
     `,
   ],
@@ -131,15 +163,25 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
           class="flex flex-col w-64 min-w-[200px] border-r border-border bg-bg-secondary overflow-hidden shrink-0"
         >
           <div class="px-3 py-2.5 border-b border-border shrink-0">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-text-secondary uppercase tracking-wider"
                 >Commits</span
               >
               @if (commits().length > 0) {
-                <span class="text-xs text-text-secondary/60 bg-bg-tertiary px-1.5 py-0.5 rounded">{{
-                  commits().length
-                }}</span>
+                <span class="text-xs text-text-secondary/60 bg-bg-tertiary px-1.5 py-0.5 rounded">
+                  {{ commitSearchQuery() ? filteredCommits().length + '/' + commits().length : commits().length }}
+                </span>
               }
+            </div>
+            <!-- Commit search -->
+            <div class="relative">
+              <app-svg-icon name="search" class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-secondary/50" />
+              <input
+                type="text"
+                [ngModel]="commitSearchQuery()"
+                (ngModelChange)="commitSearchQuery.set($event)"
+                placeholder="Search commits..."
+                class="w-full pl-7 pr-3 py-1 rounded bg-bg-tertiary border border-border text-xs text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent" />
             </div>
           </div>
 
@@ -152,15 +194,21 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
               <div class="flex items-center justify-center py-10">
                 <p class="text-xs text-text-secondary">No commits found</p>
               </div>
+            } @else if (filteredCommits().length === 0) {
+              <div class="flex flex-col items-center justify-center py-10 gap-1">
+                <app-svg-icon name="search" class="w-4 h-4 text-text-secondary/40" />
+                <p class="text-xs text-text-secondary">No commits match "{{ commitSearchQuery() }}"</p>
+              </div>
             } @else {
               <div class="py-1">
-                @for (commit of commits(); track commit.hash) {
+                @for (commit of filteredCommits(); track commit.hash) {
                   <div
                     class="commit-item px-3 py-2.5 cursor-pointer"
                     [class.selected]="selectedCommit()?.hash === commit.hash"
                     [class.bg-bg-hover]="selectedCommit()?.hash === commit.hash"
                     [class.hover:bg-bg-tertiary]="selectedCommit()?.hash !== commit.hash"
                     (click)="onCommitClick(commit)"
+                    (contextmenu)="onCommitContextMenu($event, commit)"
                   >
                     <div class="flex items-center gap-1.5 mb-0.5">
                       <span class="text-xs font-mono text-accent shrink-0">{{
@@ -176,6 +224,22 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
                     <p class="text-xs text-text-secondary/60 mt-0.5 truncate">
                       {{ commit.author }}
                     </p>
+                  </div>
+                }
+                @if (hasMore() && !commitSearchQuery()) {
+                  <div class="px-3 py-2">
+                    <button
+                      (click)="loadMoreCommits()"
+                      [disabled]="loadingMore()"
+                      class="w-full flex items-center justify-center gap-1.5 py-1.5 rounded text-xs text-text-secondary hover:text-text-primary bg-bg-tertiary hover:bg-bg-hover border border-border transition-colors disabled:opacity-50"
+                    >
+                      @if (loadingMore()) {
+                        <app-svg-icon name="spinner" class="w-3.5 h-3.5 spinner text-accent" />
+                        Loading...
+                      } @else {
+                        Load more
+                      }
+                    </button>
                   </div>
                 }
               </div>
@@ -279,6 +343,148 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
         }
       </div>
     </div>
+
+    <!-- Context Menu backdrop -->
+    @if (contextMenu()) {
+      <div class="fixed inset-0 z-40" (click)="closeContextMenu()"></div>
+
+      <!-- Context Menu -->
+      <div
+        class="fixed z-50 min-w-[192px] bg-bg-secondary border border-border rounded-lg shadow-xl py-1"
+        [style.left.px]="contextMenu()!.x"
+        [style.top.px]="contextMenu()!.y"
+      >
+        <!-- Commit info header -->
+        <div class="px-3 py-2 border-b border-border mb-1">
+          <p class="text-xs font-mono text-accent">{{ contextMenu()!.commit.shortHash }}</p>
+          <p class="text-xs text-text-secondary truncate max-w-[160px]">{{ contextMenu()!.commit.subject }}</p>
+        </div>
+
+        <!-- Cherry-pick -->
+        <button
+          class="ctx-item text-text-primary"
+          [disabled]="isProcessing()"
+          (click)="doCherryPick()"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0 text-violet-400" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 2a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2H9v4a1 1 0 1 1-2 0V9H3a1 1 0 0 1 0-2h4V3a1 1 0 0 1 1-1z"/>
+          </svg>
+          Cherry-pick
+        </button>
+
+        <!-- Copy revision -->
+        <button
+          class="ctx-item text-text-primary"
+          (click)="doCopyRevision()"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0 text-text-secondary" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M4 2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H4zm0 1h5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
+            <path d="M10 1h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-.5v-1H11a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1h-1V1z"/>
+          </svg>
+          Copy revision
+        </button>
+
+        <div class="border-t border-border my-1"></div>
+
+        <!-- Reset to this commit (with sub-menu) -->
+        <div
+          class="relative"
+          (mouseenter)="showResetSubmenu.set(true)"
+          (mouseleave)="showResetSubmenu.set(false)"
+        >
+          <button
+            class="ctx-item text-text-primary justify-between"
+            [disabled]="isProcessing()"
+          >
+            <span class="flex items-center gap-2">
+              <svg class="w-3.5 h-3.5 shrink-0 text-yellow-400" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M2 8a6 6 0 1 1 2.4 4.8l-.9.9A7 7 0 1 0 1 8h1z"/>
+                <path d="M3 8V5H2v3.5a.5.5 0 0 0 .5.5H6V8H3z"/>
+              </svg>
+              Reset to this commit
+            </span>
+            <svg class="w-3 h-3 text-text-secondary/50" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M6 4l4 4-4 4V4z"/>
+            </svg>
+          </button>
+
+          @if (showResetSubmenu()) {
+            <div
+              class="absolute left-full top-0 min-w-[140px] bg-bg-secondary border border-border rounded-lg shadow-xl py-1"
+              style="margin-left: -1px;"
+            >
+              <button class="ctx-item text-text-primary" (click)="doReset('soft')">
+                <span class="w-2 h-2 rounded-full bg-green-400 shrink-0"></span>
+                Soft
+                <span class="ml-auto text-text-secondary/40 text-[10px]">keep staged</span>
+              </button>
+              <button class="ctx-item text-text-primary" (click)="doReset('mixed')">
+                <span class="w-2 h-2 rounded-full bg-yellow-400 shrink-0"></span>
+                Mixed
+                <span class="ml-auto text-text-secondary/40 text-[10px]">unstage</span>
+              </button>
+              <button class="ctx-item text-red-400" (click)="doReset('hard')">
+                <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+                Hard
+                <span class="ml-auto text-text-secondary/40 text-[10px]">discard</span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Revert this commit -->
+        <button
+          class="ctx-item text-text-primary"
+          [disabled]="isProcessing()"
+          (click)="doRevert()"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0 text-orange-400" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8z"/>
+            <path d="M9.5 5.5l-3 2.5 3 2.5V5.5z"/>
+          </svg>
+          Revert this commit
+        </button>
+
+        <div class="border-t border-border my-1"></div>
+
+        <!-- Checkout to revision -->
+        <button
+          class="ctx-item text-text-primary"
+          [disabled]="isProcessing()"
+          (click)="doCheckoutRevision()"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0 text-blue-400" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8z"/>
+            <path d="M8 5v3l2.5 1.5-.5.87L7 8.5V5H8z"/>
+          </svg>
+          Checkout to revision
+        </button>
+      </div>
+    }
+
+    <!-- Toast notification -->
+    @if (toast()) {
+      <div
+        class="fixed bottom-5 right-5 z-[200] flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-xs font-medium shadow-xl border transition-all"
+        [class.bg-green-500/15]="toast()!.type === 'success'"
+        [class.border-green-500/25]="toast()!.type === 'success'"
+        [class.text-green-300]="toast()!.type === 'success'"
+        [class.bg-red-500/15]="toast()!.type === 'error'"
+        [class.border-red-500/25]="toast()!.type === 'error'"
+        [class.text-red-300]="toast()!.type === 'error'"
+      >
+        @if (toast()!.type === 'success') {
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z"/>
+          </svg>
+        } @else {
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8zM7.25 4.75h1.5v4.5h-1.5v-4.5zm0 6h1.5v1.5h-1.5v-1.5z"/>
+          </svg>
+        }
+        {{ toast()!.message }}
+      </div>
+    }
   `,
 })
 export class BranchDetailComponent {
@@ -287,15 +493,36 @@ export class BranchDetailComponent {
   switchClick = output<void>();
   deleteClick = output<void>();
   mergeClick = output<void>();
+  actionPerformed = output<void>();
 
   commits = signal<CommitInfo[]>([]);
+  commitSearchQuery = signal('');
+  filteredCommits = computed(() => {
+    const q = this.commitSearchQuery().toLowerCase().trim();
+    if (!q) return this.commits();
+    return this.commits().filter(c =>
+      c.subject.toLowerCase().includes(q) ||
+      c.author.toLowerCase().includes(q) ||
+      c.shortHash.toLowerCase().includes(q)
+    );
+  });
   loadingCommits = signal(false);
+  loadingMore = signal(false);
+  hasMore = signal(false);
+  private commitSkip = 0;
   selectedCommit = signal<CommitInfo | null>(null);
   commitFiles = signal<CommitFileInfo[]>([]);
   loadingFiles = signal(false);
   selectedFile = signal<CommitFileInfo | null>(null);
   diffLines = signal<DiffLineData[]>([]);
   loadingDiff = signal(false);
+
+  // Context menu
+  contextMenu = signal<ContextMenu | null>(null);
+  showResetSubmenu = signal(false);
+  isProcessing = signal(false);
+  toast = signal<Toast | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private branchService = inject(GitBranchCommandsService);
 
@@ -306,19 +533,37 @@ export class BranchDetailComponent {
       this.commitFiles.set([]);
       this.selectedFile.set(null);
       this.diffLines.set([]);
+      this.commitSearchQuery.set('');
       this.loadCommits(branch.name);
     });
   }
 
   async loadCommits(branchName: string): Promise<void> {
+    this.commitSkip = 0;
     this.loadingCommits.set(true);
     try {
-      const commits = await this.branchService.getLog(branchName);
+      const commits = await this.branchService.getLog(branchName, 0);
       this.commits.set(commits);
+      this.hasMore.set(commits.length === 100);
     } catch {
       this.commits.set([]);
+      this.hasMore.set(false);
     } finally {
       this.loadingCommits.set(false);
+    }
+  }
+
+  async loadMoreCommits(): Promise<void> {
+    this.commitSkip += 100;
+    this.loadingMore.set(true);
+    try {
+      const more = await this.branchService.getLog(this.branch().name, this.commitSkip);
+      this.commits.update(existing => [...existing, ...more]);
+      this.hasMore.set(more.length === 100);
+    } catch {
+      this.hasMore.set(false);
+    } finally {
+      this.loadingMore.set(false);
     }
   }
 
@@ -351,6 +596,108 @@ export class BranchDetailComponent {
     } finally {
       this.loadingDiff.set(false);
     }
+  }
+
+  onCommitContextMenu(event: MouseEvent, commit: CommitInfo): void {
+    event.preventDefault();
+    event.stopPropagation();
+    // Adjust position so menu doesn't go off-screen
+    const menuWidth = 200;
+    const menuHeight = 250;
+    const x = Math.min(event.clientX, window.innerWidth - menuWidth - 8);
+    const y = Math.min(event.clientY, window.innerHeight - menuHeight - 8);
+    this.contextMenu.set({ x, y, commit });
+    this.showResetSubmenu.set(false);
+  }
+
+  closeContextMenu(): void {
+    this.contextMenu.set(null);
+    this.showResetSubmenu.set(false);
+  }
+
+  async doCherryPick(): Promise<void> {
+    const commit = this.contextMenu()?.commit;
+    if (!commit) return;
+    this.closeContextMenu();
+    this.isProcessing.set(true);
+    try {
+      await this.branchService.cherryPick(commit.hash);
+      this.showToast(`Cherry-picked ${commit.shortHash}`, 'success');
+      await this.loadCommits(this.branch().name);
+      this.actionPerformed.emit();
+    } catch (err) {
+      this.showToast(`Cherry-pick failed: ${err}`, 'error');
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  doCopyRevision(): void {
+    const commit = this.contextMenu()?.commit;
+    if (!commit) return;
+    this.closeContextMenu();
+    navigator.clipboard.writeText(commit.hash).then(() => {
+      this.showToast(`Copied ${commit.shortHash}`, 'success');
+    }).catch(() => {
+      this.showToast('Failed to copy to clipboard', 'error');
+    });
+  }
+
+  async doReset(mode: ResetMode): Promise<void> {
+    const commit = this.contextMenu()?.commit;
+    if (!commit) return;
+    this.closeContextMenu();
+    this.isProcessing.set(true);
+    try {
+      await this.branchService.resetToCommit(commit.hash, mode);
+      this.showToast(`Reset (${mode}) to ${commit.shortHash}`, 'success');
+      await this.loadCommits(this.branch().name);
+      this.actionPerformed.emit();
+    } catch (err) {
+      this.showToast(`Reset failed: ${err}`, 'error');
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  async doRevert(): Promise<void> {
+    const commit = this.contextMenu()?.commit;
+    if (!commit) return;
+    this.closeContextMenu();
+    this.isProcessing.set(true);
+    try {
+      await this.branchService.revertCommit(commit.hash);
+      this.showToast(`Reverted ${commit.shortHash}`, 'success');
+      await this.loadCommits(this.branch().name);
+      this.actionPerformed.emit();
+    } catch (err) {
+      this.showToast(`Revert failed: ${err}`, 'error');
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  async doCheckoutRevision(): Promise<void> {
+    const commit = this.contextMenu()?.commit;
+    if (!commit) return;
+    this.closeContextMenu();
+    this.isProcessing.set(true);
+    try {
+      await this.branchService.checkoutRevision(commit.hash);
+      this.showToast(`Checked out ${commit.shortHash} (detached HEAD)`, 'success');
+      await this.loadCommits(this.branch().name);
+      this.actionPerformed.emit();
+    } catch (err) {
+      this.showToast(`Checkout failed: ${err}`, 'error');
+    } finally {
+      this.isProcessing.set(false);
+    }
+  }
+
+  private showToast(message: string, type: 'success' | 'error'): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toast.set({ message, type });
+    this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 
   fileStatusColor(status: string): string {

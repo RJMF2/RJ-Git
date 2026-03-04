@@ -35,15 +35,17 @@ export class GitBranchCommandsService {
     const branches: BranchInfo[] = [];
 
     for (const line of raw.split('\n')) {
-      const name = line.trim();
-      if (!name || name.includes('->')) continue;
+      const refname = line.trim();
+      if (!refname) continue;
 
-      const isRemote = name.startsWith('origin/');
-      branches.push({
-        name,
-        isRemote,
-        isCurrent: !isRemote && name === currentBranch,
-      });
+      if (refname.startsWith('refs/heads/')) {
+        const name = refname.slice('refs/heads/'.length);
+        branches.push({ name, isRemote: false, isCurrent: name === currentBranch });
+      } else if (refname.startsWith('refs/remotes/')) {
+        const name = refname.slice('refs/remotes/'.length);
+        if (name.endsWith('/HEAD')) continue;
+        branches.push({ name, isRemote: true, isCurrent: false });
+      }
     }
 
     return branches;
@@ -65,12 +67,48 @@ export class GitBranchCommandsService {
     await window.api.gitBranchSwitch(name);
   }
 
+  async checkoutRemoteBranch(name: string): Promise<void> {
+    await window.api.gitBranchCheckoutRemote(name);
+  }
+
+  async renameBranch(oldName: string, newName: string): Promise<void> {
+    await window.api.gitBranchRename(oldName, newName);
+  }
+
+  async rebaseBranch(branch: string): Promise<string> {
+    return await window.api.gitRebase(branch);
+  }
+
+  async pullBranch(branch: string): Promise<string> {
+    return await window.api.gitPull(branch);
+  }
+
+  async pushBranch(branch: string): Promise<string> {
+    return await window.api.gitPush(branch);
+  }
+
   async mergeBranch(name: string): Promise<string> {
     return await window.api.gitMerge(name);
   }
 
-  async getLog(branch: string): Promise<CommitInfo[]> {
-    const raw: string = await window.api.gitLog(branch);
+  async cherryPick(hash: string): Promise<string> {
+    return await window.api.gitCherryPick(hash);
+  }
+
+  async revertCommit(hash: string): Promise<string> {
+    return await window.api.gitRevert(hash);
+  }
+
+  async resetToCommit(hash: string, mode: 'soft' | 'mixed' | 'hard'): Promise<string> {
+    return await window.api.gitResetToCommit(hash, mode);
+  }
+
+  async checkoutRevision(hash: string): Promise<string> {
+    return await window.api.gitCheckoutRevision(hash);
+  }
+
+  async getLog(branch: string, skip = 0): Promise<CommitInfo[]> {
+    const raw: string = await window.api.gitLog(branch, skip);
     if (!raw) return [];
     return raw.split('\n').filter(l => l.trim()).map(line => {
       const [hash, shortHash, author, email, date, subject] = line.split('\x1f');

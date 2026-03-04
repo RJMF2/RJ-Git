@@ -21,7 +21,7 @@ export class GitService {
 
   private run(command: string, cwd?: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      exec(command, { cwd: cwd ?? this.currentRepoPath ?? undefined }, (err, stdout, stderr) => {
+      exec(command, { cwd: cwd ?? this.currentRepoPath ?? undefined, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
         if (err) reject(stderr || err.message);
         else resolve(stdout.trimEnd());
       });
@@ -121,15 +121,15 @@ export class GitService {
       return this.run(`git diff --cached -- ${fileArgs}`);
     });
 
-    ipcMain.handle('git:log', async (_event, branch: string) => {
+    ipcMain.handle('git:log', async (_event, branch: string, skip: number = 0) => {
       const branchArg = branch ? `"${branch}"` : 'HEAD';
       return this.run(
-        `git log ${branchArg} --pretty=format:"%H%x1f%h%x1f%an%x1f%ae%x1f%ai%x1f%s" --max-count=200`
+        `git log ${branchArg} --pretty=format:"%H%x1f%h%x1f%an%x1f%ae%x1f%ai%x1f%s" --max-count=100 --skip=${skip}`
       );
     });
 
     ipcMain.handle('git:branch', async () => {
-      return this.run('git branch -a --format="%(refname:short)"');
+      return this.run('git for-each-ref --format="%(refname)" refs/heads/ refs/remotes/');
     });
 
     ipcMain.handle('git:getCurrentBranch', async () => {
@@ -152,12 +152,32 @@ export class GitService {
       return this.run(`git switch "${branch}"`);
     });
 
+    ipcMain.handle('git:branch:checkout-remote', async (_event, remoteBranch: string) => {
+      return this.run(`git checkout --track "${remoteBranch}"`);
+    });
+
     ipcMain.handle('git:branch:search', async (_event, query: string) => {
       const result = await this.run('git branch -a --format="%(refname:short)"');
       return result
         .split('\n')
         .filter(b => b.toLowerCase().includes(query.toLowerCase()))
         .join('\n');
+    });
+
+    ipcMain.handle('git:branch:rename', async (_event, oldName: string, newName: string) => {
+      return this.run(`git branch -m "${oldName}" "${newName}"`);
+    });
+
+    ipcMain.handle('git:rebase', async (_event, branch: string) => {
+      return this.run(`git rebase "${branch}"`);
+    });
+
+    ipcMain.handle('git:pull', async (_event, branch: string) => {
+      return this.run(`git pull origin "${branch}"`);
+    });
+
+    ipcMain.handle('git:push', async (_event, branch: string) => {
+      return this.run(`git push origin "${branch}"`);
     });
 
     ipcMain.handle('git:merge', async (_event, branch: string) => {
@@ -172,8 +192,17 @@ export class GitService {
       return this.run(`git revert "${commit}" --no-edit`);
     });
 
-    ipcMain.handle('git:stash', async () => {
-      return this.run('git stash');
+    ipcMain.handle('git:reset:commit', async (_event, hash: string, mode: string) => {
+      return this.run(`git reset --${mode} "${hash}"`);
+    });
+
+    ipcMain.handle('git:checkout:revision', async (_event, hash: string) => {
+      return this.run(`git checkout "${hash}"`);
+    });
+
+    ipcMain.handle('git:stash', async (_event, message?: string) => {
+      const cmd = message?.trim() ? `git stash push -m "${message.trim()}"` : 'git stash';
+      return this.run(cmd);
     });
 
     ipcMain.handle('git:stash:list', async () => {
@@ -190,6 +219,14 @@ export class GitService {
 
     ipcMain.handle('git:drop', async (_event, stash: string) => {
       return this.run(`git stash drop "${stash}"`);
+    });
+
+    ipcMain.handle('git:stash:show-files', async (_event, stash: string) => {
+      return this.run(`git stash show --name-status "${stash}"`);
+    });
+
+    ipcMain.handle('git:stash:file-diff', async (_event, stash: string, filePath: string) => {
+      return this.run(`git diff "${stash}^1" "${stash}" -- "${filePath}"`);
     });
 
     ipcMain.handle('git:discard', async (_event, files: string[]) => {

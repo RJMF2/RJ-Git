@@ -18,7 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   gitDiffStaged: (files: string[]) => ipcRenderer.invoke('git:diff:staged', files),
 
   // Git log & history
-  gitLog: (branch: string) => ipcRenderer.invoke('git:log', branch),
+  gitLog: (branch: string, skip = 0) => ipcRenderer.invoke('git:log', branch, skip),
   gitShowFiles: (commitHash: string) => ipcRenderer.invoke('git:show:files', commitHash),
   gitShowFileDiff: (commitHash: string, filePath: string) => ipcRenderer.invoke('git:show:file-diff', commitHash, filePath),
 
@@ -29,17 +29,26 @@ contextBridge.exposeInMainWorld('api', {
   gitBranchCreate: (branch: string) => ipcRenderer.invoke('git:branch:create', branch),
   gitBranchDelete: (branch: string) => ipcRenderer.invoke('git:branch:delete', branch),
   gitBranchSwitch: (branch: string) => ipcRenderer.invoke('git:branch:switch', branch),
+  gitBranchCheckoutRemote: (branch: string) => ipcRenderer.invoke('git:branch:checkout-remote', branch),
   gitBranchSearch: (query: string) => ipcRenderer.invoke('git:branch:search', query),
+  gitBranchRename: (oldName: string, newName: string) => ipcRenderer.invoke('git:branch:rename', oldName, newName),
+  gitRebase: (branch: string) => ipcRenderer.invoke('git:rebase', branch),
+  gitPull: (branch: string) => ipcRenderer.invoke('git:pull', branch),
+  gitPush: (branch: string) => ipcRenderer.invoke('git:push', branch),
   gitMerge: (branch: string) => ipcRenderer.invoke('git:merge', branch),
 
-  // Cherry-pick / revert
+  // Cherry-pick / revert / reset / checkout
   gitCherryPick: (commit: string) => ipcRenderer.invoke('git:cherry-pick', commit),
   gitRevert: (commit: string) => ipcRenderer.invoke('git:revert', commit),
+  gitResetToCommit: (hash: string, mode: string) => ipcRenderer.invoke('git:reset:commit', hash, mode),
+  gitCheckoutRevision: (hash: string) => ipcRenderer.invoke('git:checkout:revision', hash),
 
   // Stash
-  gitStash: () => ipcRenderer.invoke('git:stash'),
+  gitStash: (message?: string) => ipcRenderer.invoke('git:stash', message),
   gitStashList: () => ipcRenderer.invoke('git:stash:list'),
   gitPop: () => ipcRenderer.invoke('git:pop'),
   gitApply: (stash: string) => ipcRenderer.invoke('git:apply', stash),
   gitDrop: (stash: string) => ipcRenderer.invoke('git:drop', stash),
+  gitStashShowFiles: (stash: string) => ipcRenderer.invoke('git:stash:show-files', stash),
+  gitStashFileDiff: (stash: string, filePath: string) => ipcRenderer.invoke('git:stash:file-diff', stash, filePath),
 });
