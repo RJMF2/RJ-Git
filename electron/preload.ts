@@ -51,4 +51,13 @@ contextBridge.exposeInMainWorld('api', {
   gitDrop: (stash: string) => ipcRenderer.invoke('git:drop', stash),
   gitStashShowFiles: (stash: string) => ipcRenderer.invoke('git:stash:show-files', stash),
   gitStashFileDiff: (stash: string, filePath: string) => ipcRenderer.invoke('git:stash:file-diff', stash, filePath),
+
+  // Conflict resolution
+  gitConflictGetMergeState: () => ipcRenderer.invoke('git:conflict:getMergeState'),
+  gitConflictGetFileVersions: (filePath: string) => ipcRenderer.invoke('git:conflict:getFileVersions', filePath),
+  gitConflictWriteResolved: (filePath: string, content: string) => ipcRenderer.invoke('git:conflict:writeResolved', filePath, content),
+  gitConflictMarkResolved: (filePath: string) => ipcRenderer.invoke('git:conflict:markResolved', filePath),
+  gitConflictAbort: (operation: string) => ipcRenderer.invoke('git:conflict:abort', operation),
+  gitConflictContinue: (operation: string) => ipcRenderer.invoke('git:conflict:continue', operation),
+  gitConflictAcceptFile: (filePath: string, side: string) => ipcRenderer.invoke('git:conflict:acceptFile', filePath, side),
 });

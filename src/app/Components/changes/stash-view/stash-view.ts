@@ -28,15 +28,15 @@ interface StashFile {
         </div>
 
         <!-- Stash title input + button -->
-        <div class="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0">
+        <div class="flex flex-col gap-2 px-4 py-3 border-b border-border shrink-0">
           <input
             type="text"
             [ngModel]="stashMessage()"
             (ngModelChange)="stashMessage.set($event)"
             placeholder="Stash title (optional)"
-            class="flex-1 bg-bg-secondary border border-border rounded-md px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-secondary neon-focus transition-all" />
+            class="w-full bg-bg-secondary border border-border rounded-md px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-secondary neon-focus transition-all" />
           <button
-            class="flex items-center gap-1.5 text-xs text-accent hover:opacity-80 transition-opacity px-2 py-1 rounded hover:bg-bg-hover disabled:opacity-40 shrink-0"
+            class="flex items-center justify-center gap-1.5 w-full text-xs text-accent hover:opacity-80 transition-opacity px-2 py-1.5 rounded hover:bg-bg-hover disabled:opacity-40 border border-accent/30"
             (click)="createStash()"
             [disabled]="actionLoading()">
             @if (stashLoading()) {
@@ -44,7 +44,7 @@ interface StashFile {
             } @else {
               <app-svg-icon name="plus" class="w-3 h-3" />
             }
-            Stash
+            Stash Changes
           </button>
         </div>
 

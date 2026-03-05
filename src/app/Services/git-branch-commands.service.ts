@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DiffLineData } from '../Components/shared/diff-viewer';
+import { ConflictOperationResult } from '../Models/conflict.models';
 
 export interface BranchInfo {
   name: string;
@@ -75,27 +76,27 @@ export class GitBranchCommandsService {
     await window.api.gitBranchRename(oldName, newName);
   }
 
-  async rebaseBranch(branch: string): Promise<string> {
+  async rebaseBranch(branch: string): Promise<ConflictOperationResult> {
     return await window.api.gitRebase(branch);
   }
 
-  async pullBranch(branch: string): Promise<string> {
+  async pullBranch(branch: string): Promise<ConflictOperationResult> {
     return await window.api.gitPull(branch);
   }
 
-  async pushBranch(branch: string): Promise<string> {
+  async pushBranch(branch: string): Promise<{ success: boolean; message: string }> {
     return await window.api.gitPush(branch);
   }
 
-  async mergeBranch(name: string): Promise<string> {
+  async mergeBranch(name: string): Promise<ConflictOperationResult> {
     return await window.api.gitMerge(name);
   }
 
-  async cherryPick(hash: string): Promise<string> {
+  async cherryPick(hash: string): Promise<ConflictOperationResult> {
     return await window.api.gitCherryPick(hash);
   }
 
-  async revertCommit(hash: string): Promise<string> {
+  async revertCommit(hash: string): Promise<ConflictOperationResult> {
     return await window.api.gitRevert(hash);
   }
 

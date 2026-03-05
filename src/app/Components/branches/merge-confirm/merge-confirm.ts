@@ -59,6 +59,7 @@ export class MergeConfirmComponent {
   targetBranch = input.required<string>();
   confirmed = output<void>();
   cancelled = output<void>();
+  conflictDetected = output<void>();
 
   merging = signal(false);
   mergeResult = signal('');
@@ -68,8 +69,12 @@ export class MergeConfirmComponent {
     this.merging.set(true);
     try {
       const result = await window.api.gitMerge(this.sourceBranch());
-      this.mergeResult.set(result || 'Merge completed successfully.');
-      this.mergeError.set(false);
+      if (result.hasConflicts) {
+        this.conflictDetected.emit();
+        return;
+      }
+      this.mergeResult.set(result.message || 'Merge completed successfully.');
+      this.mergeError.set(!result.success);
     } catch (e: unknown) {
       this.mergeResult.set(e instanceof Error ? e.message : String(e));
       this.mergeError.set(true);

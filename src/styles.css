@@ -131,3 +131,39 @@ html, body {
   background: linear-gradient(180deg, transparent, var(--color-accent), transparent);
   box-shadow: 0 0 6px var(--color-glow-purple);
 }
+
+/* Merge editor line — fixed 28px height for scroll sync */
+.merge-line {
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  line-height: 28px;
+}
+
+/* Empty padding rows — diagonal stripe pattern */
+.merge-line-empty {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(48, 54, 61, 0.3) 4px,
+    rgba(48, 54, 61, 0.3) 8px
+  );
+}
+
+/* Conflict region backgrounds */
+.bg-diff-conflict {
+  background-color: rgba(245, 158, 11, 0.12);
+}
+
+.bg-diff-ours {
+  background-color: rgba(59, 130, 246, 0.12);
+}
+
+.bg-diff-theirs {
+  background-color: rgba(34, 197, 94, 0.12);
+}
+
+.bg-diff-resolved {
+  background-color: rgba(124, 58, 237, 0.12);
+}

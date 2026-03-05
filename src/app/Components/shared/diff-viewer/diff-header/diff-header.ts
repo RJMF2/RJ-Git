@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { SvgIconComponent } from '../../svg-icon/svg-icon';
 
 @Component({
@@ -13,8 +13,14 @@ import { SvgIconComponent } from '../../svg-icon/svg-icon';
       </div>
       <div class="flex items-center gap-2">
         <div class="flex items-center bg-bg-tertiary rounded-md border border-border text-xs">
-          <button class="px-2.5 py-1 rounded-l-md text-text-primary bg-bg-hover shadow-[0_0_6px_rgba(168,85,247,0.15)]">Unified</button>
-          <button class="px-2.5 py-1 rounded-r-md text-text-secondary hover:text-text-primary transition-colors">Split</button>
+          <button
+            class="px-2.5 py-1 rounded-l-md transition-colors"
+            [class]="viewMode() === 'unified' ? 'text-text-primary bg-bg-hover shadow-[0_0_6px_rgba(168,85,247,0.15)]' : 'text-text-secondary hover:text-text-primary'"
+            (click)="viewModeChange.emit('unified')">Unified</button>
+          <button
+            class="px-2.5 py-1 rounded-r-md transition-colors"
+            [class]="viewMode() === 'split' ? 'text-text-primary bg-bg-hover shadow-[0_0_6px_rgba(168,85,247,0.15)]' : 'text-text-secondary hover:text-text-primary'"
+            (click)="viewModeChange.emit('split')">Split</button>
         </div>
       </div>
     </div>
@@ -23,4 +29,6 @@ import { SvgIconComponent } from '../../svg-icon/svg-icon';
 export class DiffHeaderComponent {
   fileName = input.required<string>();
   filePath = input('');
+  viewMode = input<'unified' | 'split'>('unified');
+  viewModeChange = output<'unified' | 'split'>();
 }
