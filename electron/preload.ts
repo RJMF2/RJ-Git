@@ -60,4 +60,7 @@ contextBridge.exposeInMainWorld('api', {
   gitConflictAbort: (operation: string) => ipcRenderer.invoke('git:conflict:abort', operation),
   gitConflictContinue: (operation: string) => ipcRenderer.invoke('git:conflict:continue', operation),
   gitConflictAcceptFile: (filePath: string, side: string) => ipcRenderer.invoke('git:conflict:acceptFile', filePath, side),
+
+  // Sync status
+  gitSyncStatus: () => ipcRenderer.invoke('git:sync:status'),
 });

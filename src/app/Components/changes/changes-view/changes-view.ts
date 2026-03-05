@@ -6,6 +6,7 @@ import { DiffViewerComponent, DiffLineData } from '../../shared/diff-viewer';
 import { FileEntry } from '../file-item/file-item';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
 import { GitConflictService } from '../../../Services/git-conflict.service';
+import { RepoService } from '../../../Services/repo.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 import { StashViewComponent } from '../stash-view/stash-view';
 
@@ -136,6 +137,7 @@ export class ChangesViewComponent implements OnInit {
     private gitService: GitCommitCommandsService,
     private conflictService: GitConflictService,
     private router: Router,
+    private repoService: RepoService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -255,10 +257,12 @@ export class ChangesViewComponent implements OnInit {
   async onCommitDone(): Promise<void> {
     this.clearSelection();
     await this.refreshStatus();
+    this.repoService.notifySyncChanged();
   }
 
   async onStashApplied(): Promise<void> {
     await this.refreshStatus();
+    this.repoService.notifySyncChanged();
   }
 
   private clearSelection(): void {

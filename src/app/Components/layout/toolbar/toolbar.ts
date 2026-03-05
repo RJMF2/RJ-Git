@@ -259,34 +259,44 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
         <div class="flex-1"></div>
 
         <!-- Pull action -->
-        <button
-          class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple/60 hover:text-text-primary hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all"
-          [class.action-loading]="pullingBranch()"
-          (click)="onPull()"
-          title="Pull from remote"
-        >
-          @if (pullingBranch()) {
-            <app-svg-icon name="spinner" class="w-3.5 h-3.5 spin text-accent" />
-          } @else {
-            <app-svg-icon name="push" class="w-3.5 h-3.5 text-text-secondary" />
+        <div class="relative">
+          <button
+            class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple/60 hover:text-text-primary hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all"
+            [class.action-loading]="pullingBranch()"
+            (click)="onPull()"
+            title="Pull from remote"
+          >
+            @if (pullingBranch()) {
+              <app-svg-icon name="spinner" class="w-3.5 h-3.5 spin text-accent" />
+            } @else {
+              <app-svg-icon name="push" class="w-3.5 h-3.5 text-text-secondary" />
+            }
+            Pull
+          </button>
+          @if (behindCount() > 0) {
+            <span class="absolute -top-1.5 -right-1.5 text-[10px] font-bold bg-accent text-white rounded-full px-1.5 py-0.5 min-w-[18px] text-center leading-none pointer-events-none">{{ behindCount() }}</span>
           }
-          Pull
-        </button>
+        </div>
 
         <!-- Push action -->
-        <button
-          class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple/60 hover:text-text-primary hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all"
-          [class.action-loading]="pushingBranch()"
-          (click)="onPush()"
-          title="Push to remote"
-        >
-          @if (pushingBranch()) {
-            <app-svg-icon name="spinner" class="w-3.5 h-3.5 spin text-accent" />
-          } @else {
-            <app-svg-icon name="pull" class="w-3.5 h-3.5 text-text-secondary" />
+        <div class="relative">
+          <button
+            class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple/60 hover:text-text-primary hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all"
+            [class.action-loading]="pushingBranch()"
+            (click)="onPush()"
+            title="Push to remote"
+          >
+            @if (pushingBranch()) {
+              <app-svg-icon name="spinner" class="w-3.5 h-3.5 spin text-accent" />
+            } @else {
+              <app-svg-icon name="pull" class="w-3.5 h-3.5 text-text-secondary" />
+            }
+            Push
+          </button>
+          @if (aheadCount() > 0) {
+            <span class="absolute -top-1.5 -right-1.5 text-[10px] font-bold bg-accent text-white rounded-full px-1.5 py-0.5 min-w-[18px] text-center leading-none pointer-events-none">{{ aheadCount() }}</span>
           }
-          Push
-        </button>
+        </div>
       } @else {
         <!-- No repo: just spacer + hint -->
         <div class="flex-1"></div>
@@ -319,6 +329,8 @@ export class ToolbarComponent implements OnInit {
   hasConflicts = signal(false);
   actionError = signal<string>('');
   actionSuccess = signal<string>('');
+  aheadCount = signal(0);
+  behindCount = signal(0);
 
   filteredBranches = computed(() => {
     const q = this.branchSearch().toLowerCase();
@@ -340,15 +352,17 @@ export class ToolbarComponent implements OnInit {
     effect(() => {
       const repo = this.currentRepo();
       this.repoService.branchVersion();
-      this.repoService.branchVersion();
+      this.repoService.syncVersion();
       if (repo) {
         this.loadCurrentBranch();
         this.checkConflictState();
+        this.loadSyncStatus();
       } else {
         this.currentBranch.set('');
         this.branchDropdownOpen.set(false);
-        this.branchDropdownOpen.set(false);
         this.hasConflicts.set(false);
+        this.aheadCount.set(0);
+        this.behindCount.set(0);
       }
     });
   }
@@ -377,6 +391,17 @@ export class ToolbarComponent implements OnInit {
       this.currentBranch.set(branch);
     } catch {
       this.currentBranch.set('unknown');
+    }
+  }
+
+  private async loadSyncStatus(): Promise<void> {
+    try {
+      const { ahead, behind } = await this.branchService.getSyncStatus();
+      this.aheadCount.set(ahead);
+      this.behindCount.set(behind);
+    } catch {
+      this.aheadCount.set(0);
+      this.behindCount.set(0);
     }
   }
 
@@ -442,6 +467,7 @@ export class ToolbarComponent implements OnInit {
       } else if (result.success) {
         this.actionSuccess.set('Pulled successfully');
         this.repoService.branchVersion.update(v => v + 1);
+        this.repoService.notifySyncChanged();
         setTimeout(() => this.actionSuccess.set(''), 3000);
       } else {
         this.actionError.set(result.message);
@@ -465,6 +491,7 @@ export class ToolbarComponent implements OnInit {
       const result = await this.branchService.pushBranch(branch);
       if (result.success) {
         this.actionSuccess.set('Pushed successfully');
+        this.repoService.notifySyncChanged();
         setTimeout(() => this.actionSuccess.set(''), 3000);
       } else {
         this.actionError.set(result.message);

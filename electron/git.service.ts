@@ -198,6 +198,17 @@ export class GitService {
       }
     });
 
+    ipcMain.handle('git:sync:status', async () => {
+      try {
+        const out = await this.run('git rev-list --left-right --count HEAD...@{upstream}');
+        const parts = out.trim().split(/\s+/);
+        if (parts.length !== 2) return { ahead: 0, behind: 0 };
+        return { ahead: parseInt(parts[0], 10) || 0, behind: parseInt(parts[1], 10) || 0 };
+      } catch {
+        return { ahead: 0, behind: 0 };
+      }
+    });
+
     ipcMain.handle('git:merge', async (_event, branch: string) => {
       try {
         const result = await this.run(`git merge "${branch}"`);
