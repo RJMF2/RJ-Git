@@ -9,6 +9,7 @@ import { GitConflictService } from '../../../Services/git-conflict.service';
 import { RepoService } from '../../../Services/repo.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 import { StashViewComponent } from '../stash-view/stash-view';
+import { ToastService } from '../../../Services/toast.service';
 
 type ActiveTab = 'changes' | 'stash';
 
@@ -89,12 +90,6 @@ type ActiveTab = 'changes' | 'stash';
               }
             </div>
 
-            @if (error()) {
-              <div class="mx-3 mb-2 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-                {{ error() }}
-              </div>
-            }
-
             <app-commit-message (commitDone)="onCommitDone()" />
           </div>
 
@@ -124,7 +119,6 @@ export class ChangesViewComponent implements OnInit {
   stagedFiles = signal<FileEntry[]>([]);
   unstagedFiles = signal<FileEntry[]>([]);
   loading = signal(false);
-  error = signal('');
   hasConflicts = signal(false);
 
   selectedFile = signal('');
@@ -138,6 +132,7 @@ export class ChangesViewComponent implements OnInit {
     private conflictService: GitConflictService,
     private router: Router,
     private repoService: RepoService,
+    private toastService: ToastService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -146,7 +141,6 @@ export class ChangesViewComponent implements OnInit {
 
   async refreshStatus(): Promise<void> {
     this.loading.set(true);
-    this.error.set('');
     try {
       const { staged, unstaged } = await this.gitService.getStatus();
       this.stagedFiles.set(staged);
@@ -175,7 +169,7 @@ export class ChangesViewComponent implements OnInit {
         }
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.loading.set(false);
     }
@@ -199,7 +193,7 @@ export class ChangesViewComponent implements OnInit {
       this.diffLines.set(lines);
     } catch (e: unknown) {
       this.diffLines.set([]);
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -211,7 +205,7 @@ export class ChangesViewComponent implements OnInit {
         await this.selectFile(path, true);
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -223,7 +217,7 @@ export class ChangesViewComponent implements OnInit {
         await this.selectFile(path, false);
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -234,7 +228,7 @@ export class ChangesViewComponent implements OnInit {
       await this.gitService.stageFiles(paths);
       await this.refreshStatus();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -245,7 +239,7 @@ export class ChangesViewComponent implements OnInit {
       await this.gitService.unstageFiles(paths);
       await this.refreshStatus();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 

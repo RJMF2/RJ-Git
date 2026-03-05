@@ -1,8 +1,10 @@
 import { Component, input, output, computed } from '@angular/core';
 import { ConflictOperation } from '../../../Models/conflict.models';
+import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-conflict-toolbar',
+  imports: [SvgIconComponent],
   styles: [`
     @keyframes pulse-glow {
       0%, 100% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.3); }
@@ -35,9 +37,7 @@ import { ConflictOperation } from '../../../Models/conflict.models';
       <!-- Branch info -->
       <div class="flex items-center gap-1 text-xs text-text-secondary">
         <span class="font-mono text-text-primary">{{ sourceBranch() }}</span>
-        <svg class="w-3.5 h-3.5 text-text-secondary/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M5 12h14M12 5l7 7-7 7" />
-        </svg>
+        <app-svg-icon name="arrow-right" class="w-3.5 h-3.5 text-text-secondary/50" />
         <span class="font-mono text-text-primary">{{ targetBranch() }}</span>
       </div>
 
@@ -58,9 +58,7 @@ import { ConflictOperation } from '../../../Models/conflict.models';
           (click)="prevConflict.emit()"
           title="Previous conflict"
         >
-          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M15 19l-7-7 7-7" />
-          </svg>
+          <app-svg-icon name="chevron-left" class="w-3 h-3" />
           Prev
         </button>
         <button
@@ -70,9 +68,7 @@ import { ConflictOperation } from '../../../Models/conflict.models';
           title="Next conflict"
         >
           Next
-          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="M9 5l7 7-7 7" />
-          </svg>
+          <app-svg-icon name="chevron-right" class="w-3 h-3" />
         </button>
       </div>
 

@@ -1,7 +1,8 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GitBranchCommandsService } from '../../../Services/git-branch-commands.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
+import { ToastService } from '../../../Services/toast.service';
 
 @Component({
   selector: 'app-branch-create-form',
@@ -39,7 +40,8 @@ export class BranchCreateFormComponent {
   creating = signal(false);
   error = signal('');
 
-  constructor(private branchService: GitBranchCommandsService) {}
+  private branchService = inject(GitBranchCommandsService);
+  private toastService = inject(ToastService);
 
   async create(): Promise<void> {
     const name = this.branchName.trim();
@@ -56,9 +58,10 @@ export class BranchCreateFormComponent {
     try {
       await this.branchService.createBranch(name);
       this.branchName = '';
+      this.toastService.success(`Created branch ${name}`);
       this.branchCreated.emit();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.creating.set(false);
     }

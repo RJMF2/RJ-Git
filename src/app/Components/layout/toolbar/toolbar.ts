@@ -15,6 +15,7 @@ import {
 } from '../../../Services/git-branch-commands.service';
 import { GitConflictService } from '../../../Services/git-conflict.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
+import { ToastService } from '../../../Services/toast.service';
 
 @Component({
   selector: 'app-toolbar',
@@ -303,16 +304,6 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
         <span class="text-xs text-text-secondary/40 select-none">No repository open</span>
       }
     </header>
-    @if (actionError()) {
-      <div class="fixed top-16 right-4 z-[100] max-w-sm px-4 py-2.5 rounded-lg bg-red-900/80 border border-red-500/40 text-xs text-red-300 shadow-lg backdrop-blur-sm">
-        {{ actionError() }}
-      </div>
-    }
-    @if (actionSuccess()) {
-      <div class="fixed top-16 right-4 z-[100] px-4 py-2.5 rounded-lg bg-green-900/60 border border-green-500/30 text-xs text-green-300 shadow-lg backdrop-blur-sm">
-        {{ actionSuccess() }}
-      </div>
-    }
   `,
 })
 export class ToolbarComponent implements OnInit {
@@ -327,8 +318,6 @@ export class ToolbarComponent implements OnInit {
   pullingBranch = signal(false);
   pushingBranch = signal(false);
   hasConflicts = signal(false);
-  actionError = signal<string>('');
-  actionSuccess = signal<string>('');
   aheadCount = signal(0);
   behindCount = signal(0);
 
@@ -346,6 +335,7 @@ export class ToolbarComponent implements OnInit {
     private conflictService: GitConflictService,
     private router: Router,
     private elRef: ElementRef,
+    private toastService: ToastService,
   ) {
     this.currentRepo = this.repoService.currentRepo;
 
@@ -457,25 +447,20 @@ export class ToolbarComponent implements OnInit {
     const branch = this.currentBranch();
     if (!branch || this.pullingBranch()) return;
     this.pullingBranch.set(true);
-    this.actionError.set('');
-    this.actionSuccess.set('');
     try {
       const result = await this.branchService.pullBranch(branch);
       if (result.hasConflicts) {
         this.checkConflictState();
         this.goToConflicts();
       } else if (result.success) {
-        this.actionSuccess.set('Pulled successfully');
+        this.toastService.success('Pulled successfully');
         this.repoService.branchVersion.update(v => v + 1);
         this.repoService.notifySyncChanged();
-        setTimeout(() => this.actionSuccess.set(''), 3000);
       } else {
-        this.actionError.set(result.message);
-        setTimeout(() => this.actionError.set(''), 5000);
+        this.toastService.error(result.message);
       }
     } catch (e) {
-      this.actionError.set(String(e));
-      setTimeout(() => this.actionError.set(''), 5000);
+      this.toastService.error(String(e));
     } finally {
       this.pullingBranch.set(false);
     }
@@ -485,21 +470,16 @@ export class ToolbarComponent implements OnInit {
     const branch = this.currentBranch();
     if (!branch || this.pushingBranch()) return;
     this.pushingBranch.set(true);
-    this.actionError.set('');
-    this.actionSuccess.set('');
     try {
       const result = await this.branchService.pushBranch(branch);
       if (result.success) {
-        this.actionSuccess.set('Pushed successfully');
+        this.toastService.success('Pushed successfully');
         this.repoService.notifySyncChanged();
-        setTimeout(() => this.actionSuccess.set(''), 3000);
       } else {
-        this.actionError.set(result.message);
-        setTimeout(() => this.actionError.set(''), 5000);
+        this.toastService.error(result.message);
       }
     } catch (e) {
-      this.actionError.set(String(e));
-      setTimeout(() => this.actionError.set(''), 5000);
+      this.toastService.error(String(e));
     } finally {
       this.pushingBranch.set(false);
     }

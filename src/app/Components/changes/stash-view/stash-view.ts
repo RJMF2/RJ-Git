@@ -1,8 +1,9 @@
-import { Component, OnInit, computed, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GitCommitCommandsService, StashEntry } from '../../../Services/git-commit-commands.service';
 import { DiffLineData, DiffViewerComponent } from '../../shared/diff-viewer';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
+import { ToastService } from '../../../Services/toast.service';
 
 interface StashFile {
   status: string;
@@ -47,13 +48,6 @@ interface StashFile {
             Stash Changes
           </button>
         </div>
-
-        <!-- Error -->
-        @if (error()) {
-          <div class="mx-3 mt-2 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-            {{ error() }}
-          </div>
-        }
 
         <!-- Search -->
         <div class="px-4 pt-3 pb-3 shrink-0">
@@ -238,7 +232,6 @@ export class StashViewComponent implements OnInit {
   loading = signal(false);
   stashLoading = signal(false);
   actionLoading = signal(false);
-  error = signal('');
 
   selectedStash = signal<StashEntry | null>(null);
   stashFiles = signal<StashFile[]>([]);
@@ -247,7 +240,8 @@ export class StashViewComponent implements OnInit {
   diffLines = signal<DiffLineData[]>([]);
   diffLoading = signal(false);
 
-  constructor(private gitService: GitCommitCommandsService) {}
+  private gitService = inject(GitCommitCommandsService);
+  private toastService = inject(ToastService);
 
   async ngOnInit(): Promise<void> {
     await this.loadStashes();
@@ -255,11 +249,10 @@ export class StashViewComponent implements OnInit {
 
   async loadStashes(): Promise<void> {
     this.loading.set(true);
-    this.error.set('');
     try {
       this.stashes.set(await this.gitService.stashList());
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.loading.set(false);
     }
@@ -275,7 +268,7 @@ export class StashViewComponent implements OnInit {
     try {
       this.stashFiles.set(await this.gitService.stashShowFiles(stash.ref));
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.filesLoading.set(false);
     }
@@ -289,7 +282,7 @@ export class StashViewComponent implements OnInit {
       const lines = await this.gitService.stashFileDiff(this.selectedStash()!.ref, file.path);
       this.diffLines.set(lines);
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.diffLoading.set(false);
     }
@@ -297,14 +290,14 @@ export class StashViewComponent implements OnInit {
 
   async createStash(): Promise<void> {
     this.stashLoading.set(true);
-    this.error.set('');
     try {
       await this.gitService.stash(this.stashMessage());
       this.stashMessage.set('');
+      this.toastService.success('Stash created');
       await this.loadStashes();
       this.stashApplied.emit();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.stashLoading.set(false);
     }
@@ -312,17 +305,17 @@ export class StashViewComponent implements OnInit {
 
   async pop(): Promise<void> {
     this.actionLoading.set(true);
-    this.error.set('');
     try {
       await this.gitService.stashPop();
       this.selectedStash.set(null);
       this.stashFiles.set([]);
       this.selectedFile.set(null);
       this.diffLines.set([]);
+      this.toastService.success('Stash popped');
       await this.loadStashes();
       this.stashApplied.emit();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.actionLoading.set(false);
     }
@@ -330,12 +323,12 @@ export class StashViewComponent implements OnInit {
 
   async apply(ref: string): Promise<void> {
     this.actionLoading.set(true);
-    this.error.set('');
     try {
       await this.gitService.stashApply(ref);
+      this.toastService.success('Stash applied');
       this.stashApplied.emit();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.actionLoading.set(false);
     }
@@ -343,7 +336,6 @@ export class StashViewComponent implements OnInit {
 
   async drop(ref: string): Promise<void> {
     this.actionLoading.set(true);
-    this.error.set('');
     try {
       await this.gitService.stashDrop(ref);
       if (this.selectedStash()?.ref === ref) {
@@ -352,9 +344,10 @@ export class StashViewComponent implements OnInit {
         this.selectedFile.set(null);
         this.diffLines.set([]);
       }
+      this.toastService.success('Stash dropped');
       await this.loadStashes();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.actionLoading.set(false);
     }

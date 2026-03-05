@@ -9,6 +9,7 @@ import {
 import { DiffViewerComponent } from '../../shared/diff-viewer';
 import { DiffLineData } from '../../shared/diff-viewer/diff-line/diff-line';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
+import { ToastService } from '../../../Services/toast.service';
 
 type ResetMode = 'soft' | 'mixed' | 'hard';
 
@@ -16,11 +17,6 @@ interface ContextMenu {
   x: number;
   y: number;
   commit: CommitInfo;
-}
-
-interface Toast {
-  message: string;
-  type: 'success' | 'error';
 }
 
 @Component({
@@ -371,9 +367,7 @@ interface Toast {
           [disabled]="isProcessing()"
           (click)="doCherryPick()"
         >
-          <svg class="w-3.5 h-3.5 shrink-0 text-violet-400" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 2a1 1 0 0 1 1 1v4h4a1 1 0 1 1 0 2H9v4a1 1 0 1 1-2 0V9H3a1 1 0 0 1 0-2h4V3a1 1 0 0 1 1-1z"/>
-          </svg>
+          <app-svg-icon name="cherry-pick" class="w-3.5 h-3.5 shrink-0 text-violet-400" />
           Cherry-pick
         </button>
 
@@ -382,10 +376,7 @@ interface Toast {
           class="ctx-item text-text-primary"
           (click)="doCopyRevision()"
         >
-          <svg class="w-3.5 h-3.5 shrink-0 text-text-secondary" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M4 2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H4zm0 1h5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
-            <path d="M10 1h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-.5v-1H11a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1h-1V1z"/>
-          </svg>
+          <app-svg-icon name="copy" class="w-3.5 h-3.5 shrink-0 text-text-secondary" />
           Copy revision
         </button>
 
@@ -402,15 +393,10 @@ interface Toast {
             [disabled]="isProcessing()"
           >
             <span class="flex items-center gap-2">
-              <svg class="w-3.5 h-3.5 shrink-0 text-yellow-400" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M2 8a6 6 0 1 1 2.4 4.8l-.9.9A7 7 0 1 0 1 8h1z"/>
-                <path d="M3 8V5H2v3.5a.5.5 0 0 0 .5.5H6V8H3z"/>
-              </svg>
+              <app-svg-icon name="reset" class="w-3.5 h-3.5 shrink-0 text-yellow-400" />
               Reset to this commit
             </span>
-            <svg class="w-3 h-3 text-text-secondary/50" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M6 4l4 4-4 4V4z"/>
-            </svg>
+            <app-svg-icon name="chevron-right" class="w-3 h-3 text-text-secondary/50" />
           </button>
 
           @if (showResetSubmenu()) {
@@ -443,10 +429,7 @@ interface Toast {
           [disabled]="isProcessing()"
           (click)="doRevert()"
         >
-          <svg class="w-3.5 h-3.5 shrink-0 text-orange-400" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8z"/>
-            <path d="M9.5 5.5l-3 2.5 3 2.5V5.5z"/>
-          </svg>
+          <app-svg-icon name="revert" class="w-3.5 h-3.5 shrink-0 text-orange-400" />
           Revert this commit
         </button>
 
@@ -458,40 +441,12 @@ interface Toast {
           [disabled]="isProcessing()"
           (click)="doCheckoutRevision()"
         >
-          <svg class="w-3.5 h-3.5 shrink-0 text-blue-400" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8z"/>
-            <path d="M8 5v3l2.5 1.5-.5.87L7 8.5V5H8z"/>
-          </svg>
+          <app-svg-icon name="checkout" class="w-3.5 h-3.5 shrink-0 text-blue-400" />
           Checkout to revision
         </button>
       </div>
     }
 
-    <!-- Toast notification -->
-    @if (toast()) {
-      <div
-        class="fixed bottom-5 right-5 z-[200] flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-xs font-medium shadow-xl border transition-all backdrop-blur-sm"
-        [class.bg-green-500/15]="toast()!.type === 'success'"
-        [class.border-green-500/25]="toast()!.type === 'success'"
-        [class.text-green-300]="toast()!.type === 'success'"
-        [class.shadow-[0_0_12px_rgba(34,197,94,0.2)]]="toast()!.type === 'success'"
-        [class.bg-red-500/15]="toast()!.type === 'error'"
-        [class.border-red-500/25]="toast()!.type === 'error'"
-        [class.text-red-300]="toast()!.type === 'error'"
-        [class.shadow-[0_0_12px_rgba(239,68,68,0.2)]]="toast()!.type === 'error'"
-      >
-        @if (toast()!.type === 'success') {
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z"/>
-          </svg>
-        } @else {
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8zM7.25 4.75h1.5v4.5h-1.5v-4.5zm0 6h1.5v1.5h-1.5v-1.5z"/>
-          </svg>
-        }
-        {{ toast()!.message }}
-      </div>
-    }
   `,
 })
 export class BranchDetailComponent {
@@ -528,10 +483,9 @@ export class BranchDetailComponent {
   contextMenu = signal<ContextMenu | null>(null);
   showResetSubmenu = signal(false);
   isProcessing = signal(false);
-  toast = signal<Toast | null>(null);
-  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private branchService = inject(GitBranchCommandsService);
+  private toastService = inject(ToastService);
 
   constructor() {
     effect(() => {
@@ -629,11 +583,11 @@ export class BranchDetailComponent {
     this.isProcessing.set(true);
     try {
       await this.branchService.cherryPick(commit.hash);
-      this.showToast(`Cherry-picked ${commit.shortHash}`, 'success');
+      this.toastService.success(`Cherry-picked ${commit.shortHash}`);
       await this.loadCommits(this.branch().name);
       this.actionPerformed.emit();
     } catch (err) {
-      this.showToast(`Cherry-pick failed: ${err}`, 'error');
+      this.toastService.error(`Cherry-pick failed: ${err}`);
     } finally {
       this.isProcessing.set(false);
     }
@@ -644,9 +598,9 @@ export class BranchDetailComponent {
     if (!commit) return;
     this.closeContextMenu();
     navigator.clipboard.writeText(commit.hash).then(() => {
-      this.showToast(`Copied ${commit.shortHash}`, 'success');
+      this.toastService.success(`Copied ${commit.shortHash}`);
     }).catch(() => {
-      this.showToast('Failed to copy to clipboard', 'error');
+      this.toastService.error('Failed to copy to clipboard');
     });
   }
 
@@ -657,11 +611,11 @@ export class BranchDetailComponent {
     this.isProcessing.set(true);
     try {
       await this.branchService.resetToCommit(commit.hash, mode);
-      this.showToast(`Reset (${mode}) to ${commit.shortHash}`, 'success');
+      this.toastService.success(`Reset (${mode}) to ${commit.shortHash}`);
       await this.loadCommits(this.branch().name);
       this.actionPerformed.emit();
     } catch (err) {
-      this.showToast(`Reset failed: ${err}`, 'error');
+      this.toastService.error(`Reset failed: ${err}`);
     } finally {
       this.isProcessing.set(false);
     }
@@ -674,11 +628,11 @@ export class BranchDetailComponent {
     this.isProcessing.set(true);
     try {
       await this.branchService.revertCommit(commit.hash);
-      this.showToast(`Reverted ${commit.shortHash}`, 'success');
+      this.toastService.success(`Reverted ${commit.shortHash}`);
       await this.loadCommits(this.branch().name);
       this.actionPerformed.emit();
     } catch (err) {
-      this.showToast(`Revert failed: ${err}`, 'error');
+      this.toastService.error(`Revert failed: ${err}`);
     } finally {
       this.isProcessing.set(false);
     }
@@ -691,20 +645,14 @@ export class BranchDetailComponent {
     this.isProcessing.set(true);
     try {
       await this.branchService.checkoutRevision(commit.hash);
-      this.showToast(`Checked out ${commit.shortHash} (detached HEAD)`, 'success');
+      this.toastService.success(`Checked out ${commit.shortHash} (detached HEAD)`);
       await this.loadCommits(this.branch().name);
       this.actionPerformed.emit();
     } catch (err) {
-      this.showToast(`Checkout failed: ${err}`, 'error');
+      this.toastService.error(`Checkout failed: ${err}`);
     } finally {
       this.isProcessing.set(false);
     }
-  }
-
-  private showToast(message: string, type: 'success' | 'error'): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toast.set({ message, type });
-    this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 
   fileStatusColor(status: string): string {

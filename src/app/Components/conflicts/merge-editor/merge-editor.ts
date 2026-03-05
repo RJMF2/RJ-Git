@@ -2,10 +2,11 @@ import { Component, input, output, signal, computed, viewChild, effect, ElementR
 import { MergeEditorPaneComponent } from './merge-editor-pane';
 import { AlignedRow, MergeChunk, MergePaneLine, ChunkResolution } from '../../../Models/conflict.models';
 import { GitConflictService } from '../../../Services/git-conflict.service';
+import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
 @Component({
   selector: 'app-merge-editor',
-  imports: [MergeEditorPaneComponent],
+  imports: [MergeEditorPaneComponent, SvgIconComponent],
   styles: [`
     .chunk-action-gutter {
       width: 32px;
@@ -53,9 +54,7 @@ import { GitConflictService } from '../../../Services/git-conflict.service';
                   title="Accept yours"
                   (click)="acceptChunk(row.chunkId, 'accept-ours')"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M9 5l7 7-7 7" />
-                  </svg>
+                  <app-svg-icon name="chevron-right" class="w-3.5 h-3.5" />
                 </button>
               }
             </div>
@@ -84,9 +83,7 @@ import { GitConflictService } from '../../../Services/git-conflict.service';
                   title="Accept theirs"
                   (click)="acceptChunk(row.chunkId, 'accept-theirs')"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="M15 19l-7-7 7-7" />
-                  </svg>
+                  <app-svg-icon name="chevron-left" class="w-3.5 h-3.5" />
                 </button>
               }
             </div>
