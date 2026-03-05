@@ -7,6 +7,12 @@ export interface DiffLineData {
   content: string;
 }
 
+export interface SplitLinePair {
+  type: 'header' | 'pair' | 'context';
+  left?: DiffLineData;
+  right?: DiffLineData;
+}
+
 @Component({
   selector: 'app-diff-line',
   template: `

@@ -1,9 +1,11 @@
 import { Component, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FileListComponent } from '../file-list/file-list';
 import { CommitMessageComponent } from '../commit-message/commit-message';
 import { DiffViewerComponent, DiffLineData } from '../../shared/diff-viewer';
 import { FileEntry } from '../file-item/file-item';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
+import { GitConflictService } from '../../../Services/git-conflict.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 import { StashViewComponent } from '../stash-view/stash-view';
 
@@ -38,6 +40,21 @@ type ActiveTab = 'changes' | 'stash';
           Stash
         </button>
       </div>
+
+      <!-- Conflict banner -->
+      @if (hasConflicts()) {
+        <div class="flex items-center gap-3 px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/20 shrink-0">
+          <div class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></div>
+          <span class="text-xs font-medium text-amber-400">Merge conflicts detected</span>
+          <div class="flex-1"></div>
+          <button
+            (click)="openConflictResolver()"
+            class="px-3 py-1 rounded text-xs font-medium text-white accent-gradient hover:opacity-90 transition-opacity"
+          >
+            Open Conflict Resolver
+          </button>
+        </div>
+      }
 
       <!-- Changes: 2-panel layout -->
       @if (activeTab() === 'changes') {
@@ -107,6 +124,7 @@ export class ChangesViewComponent implements OnInit {
   unstagedFiles = signal<FileEntry[]>([]);
   loading = signal(false);
   error = signal('');
+  hasConflicts = signal(false);
 
   selectedFile = signal('');
   selectedFileStaged = signal(false);
@@ -114,7 +132,11 @@ export class ChangesViewComponent implements OnInit {
   currentDiffPath = signal('');
   diffLines = signal<DiffLineData[]>([]);
 
-  constructor(private gitService: GitCommitCommandsService) {}
+  constructor(
+    private gitService: GitCommitCommandsService,
+    private conflictService: GitConflictService,
+    private router: Router,
+  ) {}
 
   async ngOnInit(): Promise<void> {
     await this.refreshStatus();
@@ -127,6 +149,19 @@ export class ChangesViewComponent implements OnInit {
       const { staged, unstaged } = await this.gitService.getStatus();
       this.stagedFiles.set(staged);
       this.unstagedFiles.set(unstaged);
+
+      // Check for unmerged files (conflict state)
+      const hasUnmerged = unstaged.some(f => f.status === 'U') || staged.some(f => f.status === 'U');
+      if (hasUnmerged) {
+        try {
+          const state = await this.conflictService.getMergeState();
+          this.hasConflicts.set(state.inProgress);
+        } catch {
+          this.hasConflicts.set(false);
+        }
+      } else {
+        this.hasConflicts.set(false);
+      }
 
       const sel = this.selectedFile();
       if (sel) {
@@ -142,6 +177,10 @@ export class ChangesViewComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  openConflictResolver(): void {
+    this.router.navigate(['/conflicts']);
   }
 
   async selectFile(path: string, staged: boolean): Promise<void> {

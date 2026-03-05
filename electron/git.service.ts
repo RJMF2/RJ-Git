@@ -17,6 +17,7 @@ export class GitService {
     this.recentReposPath = path.join(app.getPath('userData'), 'recent-repos.json');
     this.registerRepoHandlers();
     this.registerGitHandlers();
+    this.registerConflictHandlers();
   }
 
   private run(command: string, cwd?: string): Promise<string> {
@@ -169,27 +170,62 @@ export class GitService {
     });
 
     ipcMain.handle('git:rebase', async (_event, branch: string) => {
-      return this.run(`git rebase "${branch}"`);
+      try {
+        const result = await this.run(`git rebase "${branch}"`);
+        return { success: true, message: result || 'Rebase completed successfully.', hasConflicts: false };
+      } catch (e: unknown) {
+        const hasConflicts = await this.hasOngoingConflict();
+        return { success: false, message: String(e), hasConflicts };
+      }
     });
 
     ipcMain.handle('git:pull', async (_event, branch: string) => {
-      return this.run(`git pull origin "${branch}"`);
+      try {
+        const result = await this.run(`git pull origin "${branch}"`);
+        return { success: true, message: result || 'Pull completed successfully.', hasConflicts: false };
+      } catch (e: unknown) {
+        const hasConflicts = await this.hasOngoingConflict();
+        return { success: false, message: String(e), hasConflicts };
+      }
     });
 
     ipcMain.handle('git:push', async (_event, branch: string) => {
-      return this.run(`git push origin "${branch}"`);
+      try {
+        const result = await this.run(`git push origin "${branch}"`);
+        return { success: true, message: result || 'Push completed successfully.' };
+      } catch (e: unknown) {
+        return { success: false, message: String(e) };
+      }
     });
 
     ipcMain.handle('git:merge', async (_event, branch: string) => {
-      return this.run(`git merge "${branch}"`);
+      try {
+        const result = await this.run(`git merge "${branch}"`);
+        return { success: true, message: result || 'Merge completed successfully.', hasConflicts: false };
+      } catch (e: unknown) {
+        const hasConflicts = await this.hasOngoingConflict();
+        return { success: false, message: String(e), hasConflicts };
+      }
     });
 
     ipcMain.handle('git:cherry-pick', async (_event, commit: string) => {
-      return this.run(`git cherry-pick "${commit}"`);
+      try {
+        const result = await this.run(`git cherry-pick "${commit}"`);
+        return { success: true, message: result || 'Cherry-pick completed successfully.', hasConflicts: false };
+      } catch (e: unknown) {
+        const hasConflicts = await this.hasOngoingConflict();
+        return { success: false, message: String(e), hasConflicts };
+      }
     });
 
     ipcMain.handle('git:revert', async (_event, commit: string) => {
-      return this.run(`git revert "${commit}" --no-edit`);
+      try {
+        const result = await this.run(`git revert "${commit}" --no-edit`);
+        return { success: true, message: result || 'Revert completed successfully.', hasConflicts: false };
+      } catch (e: unknown) {
+        const hasConflicts = await this.hasOngoingConflict();
+        return { success: false, message: String(e), hasConflicts };
+      }
     });
 
     ipcMain.handle('git:reset:commit', async (_event, hash: string, mode: string) => {
@@ -240,6 +276,172 @@ export class GitService {
 
     ipcMain.handle('git:show:file-diff', async (_event, commitHash: string, filePath: string) => {
       return this.run(`git show "${commitHash}" --format="" -m -- "${filePath}"`);
+    });
+  }
+
+  private async hasOngoingConflict(): Promise<boolean> {
+    if (!this.currentRepoPath) return false;
+    const gitDir = path.join(this.currentRepoPath, '.git');
+    return (
+      fs.existsSync(path.join(gitDir, 'MERGE_HEAD')) ||
+      fs.existsSync(path.join(gitDir, 'rebase-merge')) ||
+      fs.existsSync(path.join(gitDir, 'rebase-apply')) ||
+      fs.existsSync(path.join(gitDir, 'CHERRY_PICK_HEAD')) ||
+      fs.existsSync(path.join(gitDir, 'REVERT_HEAD'))
+    );
+  }
+
+  private detectOperation(): 'merge' | 'rebase' | 'cherry-pick' | 'revert' | null {
+    if (!this.currentRepoPath) return null;
+    const gitDir = path.join(this.currentRepoPath, '.git');
+    if (fs.existsSync(path.join(gitDir, 'MERGE_HEAD'))) return 'merge';
+    if (fs.existsSync(path.join(gitDir, 'rebase-merge')) || fs.existsSync(path.join(gitDir, 'rebase-apply'))) return 'rebase';
+    if (fs.existsSync(path.join(gitDir, 'CHERRY_PICK_HEAD'))) return 'cherry-pick';
+    if (fs.existsSync(path.join(gitDir, 'REVERT_HEAD'))) return 'revert';
+    return null;
+  }
+
+  private parseUnmergedFiles(porcelainOutput: string): { path: string; name: string; statusCode: string }[] {
+    const files: { path: string; name: string; statusCode: string }[] = [];
+    for (const line of porcelainOutput.split('\n')) {
+      if (!line.trim()) continue;
+      const xy = line.substring(0, 2);
+      // Unmerged statuses: UU, AA, DD, AU, UA, DU, UD
+      if (xy.includes('U') || xy === 'AA' || xy === 'DD') {
+        const filePath = line.substring(3);
+        files.push({
+          path: filePath,
+          name: filePath.split('/').pop() ?? filePath,
+          statusCode: xy,
+        });
+      }
+    }
+    return files;
+  }
+
+  private registerConflictHandlers(): void {
+    ipcMain.handle('git:conflict:getMergeState', async () => {
+      if (!this.currentRepoPath) return { inProgress: false, operation: 'merge', sourceBranch: '', targetBranch: '', conflictedFiles: [] };
+
+      const operation = this.detectOperation();
+      if (!operation) {
+        return { inProgress: false, operation: 'merge', sourceBranch: '', targetBranch: '', conflictedFiles: [] };
+      }
+
+      let sourceBranch = '';
+      let targetBranch = '';
+      try {
+        targetBranch = await this.run('git rev-parse --abbrev-ref HEAD');
+      } catch { /* ignore */ }
+
+      const gitDir = path.join(this.currentRepoPath, '.git');
+      if (operation === 'merge') {
+        try {
+          const mergeHead = fs.readFileSync(path.join(gitDir, 'MERGE_HEAD'), 'utf-8').trim();
+          try {
+            sourceBranch = await this.run(`git name-rev --name-only "${mergeHead}"`);
+          } catch {
+            sourceBranch = mergeHead.substring(0, 7);
+          }
+        } catch { /* ignore */ }
+      } else if (operation === 'rebase') {
+        try {
+          const headName = path.join(gitDir, 'rebase-merge', 'head-name');
+          if (fs.existsSync(headName)) {
+            sourceBranch = fs.readFileSync(headName, 'utf-8').trim().replace('refs/heads/', '');
+          }
+          const onto = path.join(gitDir, 'rebase-merge', 'onto');
+          if (fs.existsSync(onto)) {
+            const ontoHash = fs.readFileSync(onto, 'utf-8').trim();
+            try {
+              targetBranch = await this.run(`git name-rev --name-only "${ontoHash}"`);
+            } catch {
+              targetBranch = ontoHash.substring(0, 7);
+            }
+          }
+        } catch { /* ignore */ }
+      } else if (operation === 'cherry-pick') {
+        try {
+          const cpHead = fs.readFileSync(path.join(gitDir, 'CHERRY_PICK_HEAD'), 'utf-8').trim();
+          sourceBranch = cpHead.substring(0, 7);
+        } catch { /* ignore */ }
+      } else if (operation === 'revert') {
+        try {
+          const rvHead = fs.readFileSync(path.join(gitDir, 'REVERT_HEAD'), 'utf-8').trim();
+          sourceBranch = rvHead.substring(0, 7);
+        } catch { /* ignore */ }
+      }
+
+      let conflictedFiles: { path: string; name: string; statusCode: string; resolved: boolean }[] = [];
+      try {
+        const statusOutput = await this.run('git status --porcelain');
+        conflictedFiles = this.parseUnmergedFiles(statusOutput).map(f => ({ ...f, resolved: false }));
+      } catch { /* ignore */ }
+
+      return { inProgress: true, operation, sourceBranch, targetBranch, conflictedFiles };
+    });
+
+    ipcMain.handle('git:conflict:getFileVersions', async (_event, filePath: string) => {
+      let base = '', ours = '', theirs = '', merged = '';
+      try { base = await this.run(`git show ":1:${filePath}"`); } catch { base = ''; }
+      try { ours = await this.run(`git show ":2:${filePath}"`); } catch { ours = ''; }
+      try { theirs = await this.run(`git show ":3:${filePath}"`); } catch { theirs = ''; }
+      try {
+        merged = fs.readFileSync(path.join(this.currentRepoPath!, filePath), 'utf-8');
+      } catch { merged = ''; }
+      return { base, ours, theirs, merged };
+    });
+
+    ipcMain.handle('git:conflict:writeResolved', async (_event, filePath: string, content: string) => {
+      fs.writeFileSync(path.join(this.currentRepoPath!, filePath), content, 'utf-8');
+      return { success: true };
+    });
+
+    ipcMain.handle('git:conflict:markResolved', async (_event, filePath: string) => {
+      await this.run(`git add -- "${filePath}"`);
+      return { success: true };
+    });
+
+    ipcMain.handle('git:conflict:abort', async (_event, operation: string) => {
+      switch (operation) {
+        case 'merge':
+          await this.run('git merge --abort');
+          break;
+        case 'rebase':
+          await this.run('git rebase --abort');
+          break;
+        case 'cherry-pick':
+          await this.run('git cherry-pick --abort');
+          break;
+        case 'revert':
+          await this.run('git revert --abort');
+          break;
+      }
+      return { success: true };
+    });
+
+    ipcMain.handle('git:conflict:continue', async (_event, operation: string) => {
+      switch (operation) {
+        case 'merge':
+          await this.run('git commit --no-edit');
+          break;
+        case 'rebase':
+          await this.run('git rebase --continue');
+          break;
+        case 'cherry-pick':
+          await this.run('git cherry-pick --continue');
+          break;
+        case 'revert':
+          await this.run('git revert --continue');
+          break;
+      }
+      return { success: true };
+    });
+
+    ipcMain.handle('git:conflict:acceptFile', async (_event, filePath: string, side: 'ours' | 'theirs') => {
+      await this.run(`git checkout --${side} -- "${filePath}"`);
+      await this.run(`git add -- "${filePath}"`);
+      return { success: true };
     });
   }
 }

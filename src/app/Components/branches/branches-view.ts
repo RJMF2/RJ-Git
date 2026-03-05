@@ -1,5 +1,6 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { BranchItemComponent } from './branch-item/branch-item';
 import { BranchCreateFormComponent } from './branch-create-form/branch-create-form';
 import { BranchDetailComponent } from './branch-detail/branch-detail';
@@ -121,7 +122,8 @@ type TabMode = 'local' | 'remote';
                 [sourceBranch]="mergingBranch()!"
                 [targetBranch]="currentBranch()"
                 (confirmed)="onMergeComplete()"
-                (cancelled)="onMergeCancelled()" />
+                (cancelled)="onMergeCancelled()"
+                (conflictDetected)="onConflictDetected()" />
             }
           }
           @default {
@@ -264,6 +266,7 @@ export class BranchesViewComponent implements OnInit {
   constructor(
     private branchService: GitBranchCommandsService,
     private repoService: RepoService,
+    private router: Router,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -389,6 +392,12 @@ export class BranchesViewComponent implements OnInit {
     }
   }
 
+  onConflictDetected(): void {
+    this.mergingBranch.set(null);
+    this.rightPanelMode.set('empty');
+    this.router.navigate(['/conflicts']);
+  }
+
   onRenameBranch(branch: BranchInfo): void {
     this.renamingBranch.set(branch.name);
   }
@@ -415,7 +424,15 @@ export class BranchesViewComponent implements OnInit {
   async onRebaseBranch(branch: BranchInfo): Promise<void> {
     this.error.set('');
     try {
-      await this.branchService.rebaseBranch(branch.name);
+      const result = await this.branchService.rebaseBranch(branch.name);
+      if (result.hasConflicts) {
+        this.router.navigate(['/conflicts']);
+        return;
+      }
+      if (!result.success) {
+        this.error.set(result.message);
+        return;
+      }
       this.repoService.notifyBranchChanged();
       await this.refreshBranches();
     } catch (e: unknown) {
