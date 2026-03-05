@@ -7,18 +7,18 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
   selector: 'app-branch-create-form',
   imports: [FormsModule, SvgIconComponent],
   template: `
-    <div class="px-3 py-2 border-b border-border">
-      <div class="flex items-center gap-2">
+    <div class="px-4 py-3.5 border-b border-border">
+      <div class="flex items-center gap-3">
         <input
           type="text"
           [(ngModel)]="branchName"
           (keydown.enter)="create()"
           placeholder="New branch name..."
-          class="flex-1 px-2.5 py-1.5 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent" />
+          class="flex-1 px-3 py-2 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 neon-focus transition-all" />
         <button
           (click)="create()"
           [disabled]="creating()"
-          class="px-3 py-1.5 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-opacity disabled:opacity-50">
+          class="px-4 py-2 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-opacity disabled:opacity-50">
           @if (creating()) {
             <app-svg-icon name="spinner" class="w-4 h-4 animate-spin" />
           } @else {

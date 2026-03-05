@@ -8,7 +8,7 @@ import { SvgIconComponent } from '../svg-icon/svg-icon';
   imports: [DiffHeaderComponent, DiffLineComponent, SvgIconComponent],
   host: { class: 'block h-full' },
   template: `
-    <div class="flex flex-col h-full bg-bg-primary rounded-lg border border-border overflow-hidden">
+    <div class="flex flex-col h-full bg-bg-primary rounded-lg border border-border overflow-hidden shadow-[0_0_12px_rgba(168,85,247,0.05)]">
       @if (fileName()) {
         <app-diff-header [fileName]="fileName()" [filePath]="filePath()" />
         <div class="flex-1 overflow-auto">
@@ -24,7 +24,7 @@ import { SvgIconComponent } from '../svg-icon/svg-icon';
         </div>
       } @else {
         <div class="flex flex-col items-center justify-center h-full gap-2 text-text-secondary">
-          <app-svg-icon name="file-document" class="w-10 h-10 opacity-30" />
+          <app-svg-icon name="file-document" class="w-10 h-10 opacity-30 drop-shadow-[0_0_8px_rgba(168,85,247,0.2)]" />
           <span class="text-sm">{{ emptyMessage() }}</span>
         </div>
       }

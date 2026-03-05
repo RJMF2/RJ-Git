@@ -13,11 +13,14 @@ interface NavItem {
   selector: 'app-sidebar',
   imports: [IconButtonComponent, RouterLink, SvgIconComponent],
   template: `
-    <aside class="flex flex-col items-center w-16 h-full bg-bg-secondary border-r border-border py-4 gap-2">
+    <aside class="flex flex-col items-center w-[72px] h-full bg-bg-secondary border-r border-border py-6 gap-4">
       <!-- Logo -->
-      <div class="w-9 h-9 rounded-lg accent-gradient flex items-center justify-center mb-4 cursor-pointer">
+      <div class="w-10 h-10 rounded-lg accent-gradient neon-pulse flex items-center justify-center mb-3 cursor-pointer">
         <app-svg-icon name="building" class="w-5 h-5 text-white" />
       </div>
+
+      <!-- Glowing separator -->
+      <div class="w-8 h-px bg-accent/30 shadow-[0_0_6px_rgba(168,85,247,0.3)] mb-1"></div>
 
       <!-- Nav items -->
       @for (item of navItems; track item.path) {

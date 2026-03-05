@@ -6,7 +6,7 @@ import { GitCommitCommandsService } from '../../../Services/git-commit-commands.
   selector: 'app-commit-message',
   imports: [FormsModule],
   template: `
-    <div class="flex flex-col gap-2 p-3 border-t border-border">
+    <div class="flex flex-col gap-3 p-4 border-t border-border">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold uppercase tracking-wider text-text-secondary">Commit Message</span>
         <span class="text-xs" [class]="message().length > 72 ? 'text-red-400' : 'text-text-secondary'">
@@ -17,14 +17,14 @@ import { GitCommitCommandsService } from '../../../Services/git-commit-commands.
         [(ngModel)]="message"
         placeholder="Write a commit message..."
         rows="3"
-        class="w-full bg-bg-tertiary border border-border rounded-md px-3 py-2 text-sm text-text-primary placeholder-text-secondary resize-none focus:outline-none focus:border-accent transition-colors"></textarea>
+        class="w-full bg-bg-tertiary border border-border rounded-md px-3 py-2 text-sm text-text-primary placeholder-text-secondary resize-none neon-focus transition-all"></textarea>
       @if (error()) {
         <p class="text-xs text-red-400">{{ error() }}</p>
       }
       <button
         [disabled]="!message().trim() || committing()"
         (click)="doCommit()"
-        class="w-full py-2 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">
+        class="w-full py-2.5 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none">
         {{ committing() ? 'Committing...' : 'Commit Changes' }}
       </button>
     </div>

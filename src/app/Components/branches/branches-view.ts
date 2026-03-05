@@ -19,10 +19,10 @@ type TabMode = 'local' | 'remote';
   template: `
     <div class="flex h-full">
       <!-- Left panel -->
-      <div class="flex flex-col w-80 min-w-[280px] border-r border-border bg-bg-secondary overflow-hidden">
+      <div class="flex flex-col w-[360px] min-w-[320px] border-r border-border bg-bg-secondary overflow-hidden">
 
         <!-- Search -->
-        <div class="px-3 pt-3 pb-2">
+        <div class="px-4 pt-4 pb-3">
           <div class="relative">
             <app-svg-icon name="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary/50" />
             <input
@@ -30,22 +30,22 @@ type TabMode = 'local' | 'remote';
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
               placeholder="Search branches..."
-              class="w-full pl-8 pr-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent" />
+              class="w-full pl-8 pr-3 py-2.5 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 outline-none focus:ring-0 neon-focus transition-all" />
           </div>
         </div>
 
         <!-- Tab toggle -->
-        <div class="flex px-3 pb-2 gap-1">
+        <div class="flex px-4 pb-3 gap-2">
           <button
             (click)="activeTab.set('local')"
-            class="flex-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors"
-            [class]="activeTab() === 'local' ? 'bg-bg-hover text-text-primary' : 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary'">
+            class="flex-1 px-3 py-2 rounded-md text-xs font-medium transition-colors"
+            [class]="activeTab() === 'local' ? 'bg-bg-hover text-text-primary shadow-[0_0_8px_rgba(168,85,247,0.15)] border border-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border border-transparent'">
             Local ({{ localCount() }})
           </button>
           <button
             (click)="activeTab.set('remote')"
-            class="flex-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors"
-            [class]="activeTab() === 'remote' ? 'bg-bg-hover text-text-primary' : 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary'">
+            class="flex-1 px-3 py-2 rounded-md text-xs font-medium transition-colors"
+            [class]="activeTab() === 'remote' ? 'bg-bg-hover text-text-primary shadow-[0_0_8px_rgba(168,85,247,0.15)] border border-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary border border-transparent'">
             Remote ({{ remoteCount() }})
           </button>
         </div>
@@ -56,7 +56,7 @@ type TabMode = 'local' | 'remote';
         }
 
         <!-- Branch list -->
-        <div class="flex-1 overflow-auto px-2 py-1">
+        <div class="flex-1 overflow-auto px-3 py-2">
           @if (loading()) {
             <div class="flex items-center justify-center h-32">
               <app-svg-icon name="spinner" class="w-5 h-5 animate-spin text-accent" />
@@ -127,7 +127,7 @@ type TabMode = 'local' | 'remote';
           @default {
             <div class="flex items-center justify-center h-full">
               <div class="text-center">
-                <app-svg-icon name="branch" class="w-16 h-16 mx-auto text-text-secondary/30 mb-4" />
+                <app-svg-icon name="branch" class="w-16 h-16 mx-auto text-text-secondary/30 mb-4 drop-shadow-[0_0_8px_rgba(168,85,247,0.2)]" />
                 <h2 class="text-lg font-semibold text-text-primary mb-1">Branches</h2>
                 <p class="text-sm text-text-secondary">Select a branch to view details</p>
               </div>

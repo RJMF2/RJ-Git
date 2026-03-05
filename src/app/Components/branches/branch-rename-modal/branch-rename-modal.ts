@@ -5,8 +5,8 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-branch-rename-modal',
   imports: [FormsModule],
   template: `
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" (click)="onBackdropClick($event)">
-      <div class="w-80 rounded-lg bg-bg-secondary border border-border shadow-xl p-4" (click)="$event.stopPropagation()">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" (click)="onBackdropClick($event)">
+      <div class="w-80 rounded-lg glass-effect shadow-xl p-5" (click)="$event.stopPropagation()">
         <h3 class="text-sm font-semibold text-text-primary mb-3">Rename Branch</h3>
         <p class="text-xs text-text-secondary mb-3">Renaming <span class="text-accent font-medium">{{ branchName() }}</span></p>
         <input
@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
           type="text"
           [(ngModel)]="newName"
           placeholder="New branch name"
-          class="w-full px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent mb-3"
+          class="w-full px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-sm text-text-primary placeholder:text-text-secondary/50 neon-focus transition-all mb-3"
           (keydown.enter)="onConfirm()"
           (keydown.escape)="cancelled.emit()" />
         @if (error()) {

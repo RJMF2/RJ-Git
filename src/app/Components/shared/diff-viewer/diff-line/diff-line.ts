@@ -11,7 +11,7 @@ export interface DiffLineData {
   selector: 'app-diff-line',
   template: `
     <div
-      class="flex font-mono text-xs leading-6"
+      class="flex font-mono text-xs leading-7"
       [class]="lineBackground()">
       <span class="w-12 text-right pr-2 select-none text-text-secondary/50 shrink-0">
         {{ line().lineNumOld ?? '' }}
@@ -28,8 +28,8 @@ export class DiffLineComponent {
 
   lineBackground(): string {
     switch (this.line().type) {
-      case 'add': return 'bg-diff-add';
-      case 'remove': return 'bg-diff-remove';
+      case 'add': return 'bg-diff-add border-l-2 border-green-400/40';
+      case 'remove': return 'bg-diff-remove border-l-2 border-red-400/40';
       case 'header': return 'bg-bg-tertiary';
       default: return '';
     }

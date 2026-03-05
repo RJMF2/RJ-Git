@@ -91,19 +91,20 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
       }
       .separator {
         width: 1px;
-        height: 20px;
-        background: var(--color-border, rgba(255, 255, 255, 0.08));
+        height: 24px;
+        background: linear-gradient(180deg, transparent, var(--color-accent, #7c3aed), transparent);
+        box-shadow: 0 0 6px rgba(168, 85, 247, 0.3);
       }
     `,
   ],
   template: `
     <header
-      class="flex items-center h-11 px-3 bg-bg-secondary border-b border-border gap-2 relative z-50"
+      class="flex items-center h-14 px-5 bg-bg-secondary border-b border-border gap-3 relative z-50"
     >
       <!-- App wordmark -->
       <div class="flex items-center gap-1.5 mr-1 select-none">
         <app-svg-icon name="git-logo" class="w-4 h-4 text-accent shrink-0" />
-        <span class="text-xs font-bold tracking-widest text-text-primary uppercase font-mono"
+        <span class="text-xs font-bold tracking-widest text-text-primary uppercase font-mono neon-text"
           >RJGit</span
         >
       </div>
@@ -125,8 +126,9 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
         <div class="relative" #branchDropdownRef>
           <button
             (click)="toggleBranchDropdown()"
-            class="toolbar-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-accent transition-colors min-w-0"
+            class="toolbar-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple hover:shadow-[0_0_8px_rgba(168,85,247,0.2)] transition-all min-w-0"
             [class.border-accent]="branchDropdownOpen()"
+            [class.shadow-[0_0_12px_rgba(168,85,247,0.25)]]="branchDropdownOpen()"
             title="Switch branch"
           >
             <!-- branch icon -->
@@ -146,7 +148,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
           <!-- Branch dropdown panel -->
           @if (branchDropdownOpen()) {
             <div
-              class="branch-dropdown absolute top-full left-0 mt-1.5 w-64 rounded-lg bg-bg-secondary border border-border shadow-2xl overflow-hidden"
+              class="branch-dropdown absolute top-full left-0 mt-1.5 w-64 rounded-lg glass-effect shadow-2xl overflow-hidden"
             >
               <!-- Search -->
               <div class="p-2 border-b border-border">
@@ -186,7 +188,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
                     @for (branch of localBranches(); track branch.name) {
                       <button
                         (click)="selectBranch(branch)"
-                        class="branch-item w-full flex items-center gap-2.5 pl-4 pr-3 py-2 text-left hover:bg-bg-hover"
+                        class="branch-item w-full flex items-center gap-2.5 pl-4 pr-3 py-2 text-left hover:bg-bg-hover hover:shadow-[inset_0_0_12px_rgba(168,85,247,0.05)] transition-all"
                         [class.is-current]="branch.isCurrent"
                       >
                         <app-svg-icon
@@ -220,7 +222,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
                     @for (branch of remoteBranches(); track branch.name) {
                       <button
                         (click)="selectBranch(branch)"
-                        class="branch-item w-full flex items-center gap-2.5 pl-4 pr-3 py-2 text-left hover:bg-bg-hover"
+                        class="branch-item w-full flex items-center gap-2.5 pl-4 pr-3 py-2 text-left hover:bg-bg-hover hover:shadow-[inset_0_0_12px_rgba(168,85,247,0.05)] transition-all"
                       >
                         <app-svg-icon
                           name="globe"
@@ -245,7 +247,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
         <!-- Pull action -->
         <button
-          class="toolbar-btn flex items-center gap-1.5 px-3 py-1 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-accent/60 hover:text-text-primary transition-colors"
+          class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple/60 hover:text-text-primary hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all"
           [class.action-loading]="pullingBranch()"
           (click)="onPull()"
           title="Pull from remote"
@@ -260,7 +262,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 
         <!-- Push action -->
         <button
-          class="toolbar-btn flex items-center gap-1.5 px-3 py-1 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-accent/60 hover:text-text-primary transition-colors"
+          class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-border text-xs font-medium text-text-primary hover:border-neon-purple/60 hover:text-text-primary hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all"
           [class.action-loading]="pushingBranch()"
           (click)="onPush()"
           title="Push to remote"

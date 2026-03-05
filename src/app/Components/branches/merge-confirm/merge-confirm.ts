@@ -5,7 +5,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
   selector: 'app-merge-confirm',
   imports: [SvgIconComponent],
   template: `
-    <div class="p-6">
+    <div class="p-8">
       <h2 class="text-lg font-semibold text-text-primary mb-2">Merge Branch</h2>
 
       <p class="text-sm text-text-secondary mb-4">
@@ -14,7 +14,7 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
       </p>
 
       @if (!mergeResult()) {
-        <div class="px-3 py-2 mb-4 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400">
+        <div class="px-3 py-2 mb-4 rounded-md bg-amber-500/10 border border-amber-500/20 text-xs text-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.1)]">
           This may cause merge conflicts that you will need to resolve manually.
         </div>
 

@@ -18,18 +18,20 @@ type ActiveTab = 'changes' | 'stash';
       <!-- Tab bar -->
       <div class="flex border-b border-border shrink-0 bg-bg-secondary">
         <button
-          class="px-5 py-2.5 text-xs font-medium transition-colors border-b-2"
+          class="px-6 py-3.5 text-xs font-medium transition-all border-b-2"
           [class.text-text-primary]="activeTab() === 'changes'"
           [class.border-accent]="activeTab() === 'changes'"
+          [class.neon-tab-active]="activeTab() === 'changes'"
           [class.text-text-secondary]="activeTab() !== 'changes'"
           [class.border-transparent]="activeTab() !== 'changes'"
           (click)="setTab('changes')">
           Changes
         </button>
         <button
-          class="px-5 py-2.5 text-xs font-medium transition-colors border-b-2"
+          class="px-6 py-3.5 text-xs font-medium transition-all border-b-2"
           [class.text-text-primary]="activeTab() === 'stash'"
           [class.border-accent]="activeTab() === 'stash'"
+          [class.neon-tab-active]="activeTab() === 'stash'"
           [class.text-text-secondary]="activeTab() !== 'stash'"
           [class.border-transparent]="activeTab() !== 'stash'"
           (click)="setTab('stash')">
@@ -79,7 +81,7 @@ type ActiveTab = 'changes' | 'stash';
           </div>
 
           <!-- Right panel: diff viewer -->
-          <div class="flex-1 p-3 overflow-hidden">
+          <div class="flex-1 p-4 overflow-hidden">
             <app-diff-viewer
               [fileName]="currentDiffFile()"
               [filePath]="currentDiffPath()"
