@@ -178,6 +178,10 @@ export class GitBranchCommandsService {
     return lines;
   }
 
+  async getSyncStatus(): Promise<{ ahead: number; behind: number }> {
+    return window.api.gitSyncStatus();
+  }
+
   filterBranches(branches: BranchInfo[], query: string): BranchInfo[] {
     if (!query) return branches;
     const lower = query.toLowerCase();

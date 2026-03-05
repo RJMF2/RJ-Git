@@ -113,7 +113,7 @@ type TabMode = 'local' | 'remote';
                 (switchClick)="onSwitchBranch(selectedBranch()!)"
                 (deleteClick)="onDeleteBranch(selectedBranch()!)"
                 (mergeClick)="onMergeBranch(selectedBranch()!)"
-                (actionPerformed)="refreshBranches()" />
+                (actionPerformed)="onActionPerformed()" />
             }
           }
           @case ('merge') {
@@ -444,6 +444,7 @@ export class BranchesViewComponent implements OnInit {
     this.error.set('');
     try {
       await this.branchService.pullBranch(branch.name);
+      this.repoService.notifySyncChanged();
       await this.refreshBranches();
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : String(e));
@@ -454,9 +455,15 @@ export class BranchesViewComponent implements OnInit {
     this.error.set('');
     try {
       await this.branchService.pushBranch(branch.name);
+      this.repoService.notifySyncChanged();
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  async onActionPerformed(): Promise<void> {
+    this.repoService.notifySyncChanged();
+    await this.refreshBranches();
   }
 
   onBranchContextMenu(branch: BranchInfo, event: { x: number; y: number }): void {
