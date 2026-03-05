@@ -10,6 +10,7 @@ import { ContextMenuComponent, ContextMenuItem } from '../shared/context-menu/co
 import { GitBranchCommandsService, BranchInfo } from '../../Services/git-branch-commands.service';
 import { RepoService } from '../../Services/repo.service';
 import { SvgIconComponent } from '../shared/svg-icon/svg-icon';
+import { ToastService } from '../../Services/toast.service';
 
 type RightPanelMode = 'empty' | 'detail' | 'merge';
 type TabMode = 'local' | 'remote';
@@ -94,12 +95,6 @@ type TabMode = 'local' | 'remote';
           }
         </div>
 
-        <!-- Error -->
-        @if (error()) {
-          <div class="mx-3 mb-2 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-            {{ error() }}
-          </div>
-        }
       </div>
 
       <!-- Right panel -->
@@ -162,7 +157,6 @@ export class BranchesViewComponent implements OnInit {
   selectedBranch = signal<BranchInfo | null>(null);
   currentBranch = signal('');
   loading = signal(false);
-  error = signal('');
   rightPanelMode = signal<RightPanelMode>('empty');
   mergingBranch = signal<string | null>(null);
 
@@ -267,6 +261,7 @@ export class BranchesViewComponent implements OnInit {
     private branchService: GitBranchCommandsService,
     private repoService: RepoService,
     private router: Router,
+    private toastService: ToastService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -275,7 +270,6 @@ export class BranchesViewComponent implements OnInit {
 
   async refreshBranches(): Promise<void> {
     this.loading.set(true);
-    this.error.set('');
     try {
       const [branches, current] = await Promise.all([
         this.branchService.getBranches(),
@@ -302,7 +296,7 @@ export class BranchesViewComponent implements OnInit {
         }
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.loading.set(false);
     }
@@ -333,40 +327,39 @@ export class BranchesViewComponent implements OnInit {
   }
 
   async onCheckoutRemoteBranch(branch: BranchInfo): Promise<void> {
-    this.error.set('');
     try {
       await this.branchService.checkoutRemoteBranch(branch.name);
       this.repoService.notifyBranchChanged();
-      this.selectedBranch.set(null); // clear so refreshBranches auto-selects new current
-      await this.refreshBranches(); // selectCurrentBranch will switch to local tab
+      this.selectedBranch.set(null);
+      await this.refreshBranches();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async onSwitchBranch(branch: BranchInfo): Promise<void> {
-    this.error.set('');
     try {
       await this.branchService.switchBranch(branch.name);
+      this.toastService.success(`Switched to ${branch.name}`);
       this.repoService.notifyBranchChanged();
-      this.selectedBranch.set(null); // clear so refreshBranches auto-selects new current
+      this.selectedBranch.set(null);
       await this.refreshBranches();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async onDeleteBranch(branch: BranchInfo): Promise<void> {
-    this.error.set('');
     try {
       await this.branchService.deleteBranch(branch.name);
+      this.toastService.success(`Deleted branch ${branch.name}`);
       this.repoService.notifyBranchChanged();
       if (this.selectedBranch()?.name === branch.name) {
-        this.selectedBranch.set(null); // clear before refresh so current gets auto-selected
+        this.selectedBranch.set(null);
       }
       await this.refreshBranches();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -406,23 +399,21 @@ export class BranchesViewComponent implements OnInit {
     const oldName = this.renamingBranch();
     if (!oldName) return;
     this.renamingBranch.set(null);
-    this.error.set('');
     try {
       await this.branchService.renameBranch(oldName, newName);
+      this.toastService.success(`Renamed branch to ${newName}`);
       this.repoService.notifyBranchChanged();
-      // Point selection at the new name so refreshBranches finds and updates it
       if (this.selectedBranch()?.name === oldName) {
         const prev = this.selectedBranch()!;
         this.selectedBranch.set({ name: newName, isRemote: prev.isRemote, isCurrent: prev.isCurrent });
       }
       await this.refreshBranches();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async onRebaseBranch(branch: BranchInfo): Promise<void> {
-    this.error.set('');
     try {
       const result = await this.branchService.rebaseBranch(branch.name);
       if (result.hasConflicts) {
@@ -430,34 +421,35 @@ export class BranchesViewComponent implements OnInit {
         return;
       }
       if (!result.success) {
-        this.error.set(result.message);
+        this.toastService.error(result.message);
         return;
       }
+      this.toastService.success(`Rebased onto ${branch.name}`);
       this.repoService.notifyBranchChanged();
       await this.refreshBranches();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async onPullBranch(branch: BranchInfo): Promise<void> {
-    this.error.set('');
     try {
       await this.branchService.pullBranch(branch.name);
+      this.toastService.success(`Pulled ${branch.name}`);
       this.repoService.notifySyncChanged();
       await this.refreshBranches();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async onPushBranch(branch: BranchInfo): Promise<void> {
-    this.error.set('');
     try {
       await this.branchService.pushBranch(branch.name);
+      this.toastService.success(`Pushed ${branch.name}`);
       this.repoService.notifySyncChanged();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 

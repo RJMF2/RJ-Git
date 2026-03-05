@@ -6,6 +6,7 @@ import { MergeEditorComponent } from './merge-editor/merge-editor';
 import { GitConflictService } from '../../Services/git-conflict.service';
 import { RepoService } from '../../Services/repo.service';
 import { SvgIconComponent } from '../shared/svg-icon/svg-icon';
+import { ToastService } from '../../Services/toast.service';
 import {
   MergeState,
   ConflictedFile,
@@ -73,12 +74,6 @@ import {
           </div>
         </div>
 
-        <!-- Error banner -->
-        @if (error()) {
-          <div class="px-4 py-2 bg-red-500/10 border-t border-red-500/20 text-xs text-red-400">
-            {{ error() }}
-          </div>
-        }
       }
     </div>
   `,
@@ -86,7 +81,6 @@ import {
 export class ConflictResolverViewComponent implements OnInit {
   loading = signal(false);
   editorLoading = signal(false);
-  error = signal('');
   mergeState = signal<MergeState | null>(null);
   conflictedFiles = signal<ConflictedFile[]>([]);
   selectedFilePath = signal('');
@@ -107,6 +101,7 @@ export class ConflictResolverViewComponent implements OnInit {
     private conflictService: GitConflictService,
     private repoService: RepoService,
     private router: Router,
+    private toastService: ToastService,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -115,7 +110,6 @@ export class ConflictResolverViewComponent implements OnInit {
 
   private async loadMergeState(): Promise<void> {
     this.loading.set(true);
-    this.error.set('');
     try {
       const state = await this.conflictService.getMergeState();
       this.mergeState.set(state);
@@ -131,7 +125,7 @@ export class ConflictResolverViewComponent implements OnInit {
         await this.selectFile(firstUnresolved.path);
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.loading.set(false);
     }
@@ -140,7 +134,6 @@ export class ConflictResolverViewComponent implements OnInit {
   async selectFile(filePath: string): Promise<void> {
     this.selectedFilePath.set(filePath);
     this.editorLoading.set(true);
-    this.error.set('');
 
     try {
       const versions = await this.conflictService.getFileVersions(filePath);
@@ -149,7 +142,7 @@ export class ConflictResolverViewComponent implements OnInit {
       this.currentChunks.set(chunks);
       this.currentConflictIndex.set(0);
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
       this.currentChunks.set([]);
     } finally {
       this.editorLoading.set(false);
@@ -157,30 +150,30 @@ export class ConflictResolverViewComponent implements OnInit {
   }
 
   async acceptFileOurs(filePath: string): Promise<void> {
-    this.error.set('');
     try {
       await this.conflictService.acceptEntireFile(filePath, 'ours');
+      this.toastService.success(`Accepted ours: ${filePath.split('/').pop()}`);
       this.markFileResolvedLocally(filePath);
       if (this.selectedFilePath() === filePath) {
         this.currentChunks.set([]);
         this.selectedFilePath.set('');
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async acceptFileTheirs(filePath: string): Promise<void> {
-    this.error.set('');
     try {
       await this.conflictService.acceptEntireFile(filePath, 'theirs');
+      this.toastService.success(`Accepted theirs: ${filePath.split('/').pop()}`);
       this.markFileResolvedLocally(filePath);
       if (this.selectedFilePath() === filePath) {
         this.currentChunks.set([]);
         this.selectedFilePath.set('');
       }
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -244,21 +237,20 @@ export class ConflictResolverViewComponent implements OnInit {
   }
 
   async onAbort(): Promise<void> {
-    this.error.set('');
     try {
       const state = this.mergeState();
       if (state) {
         await this.conflictService.abortOperation(state.operation);
       }
+      this.toastService.info('Operation aborted');
       this.repoService.notifyBranchChanged();
       this.router.navigate(['/changes']);
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   async onContinue(): Promise<void> {
-    this.error.set('');
     try {
       const state = this.mergeState();
       if (state) {
@@ -267,22 +259,22 @@ export class ConflictResolverViewComponent implements OnInit {
       this.repoService.notifyBranchChanged();
       this.router.navigate(['/changes']);
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 
   private async saveAndMarkResolved(chunks: MergeChunk[]): Promise<void> {
     const filePath = this.selectedFilePath();
     if (!filePath) return;
-    this.error.set('');
 
     try {
       const content = this.conflictService.buildResolvedContent(chunks);
       await this.conflictService.writeResolvedFile(filePath, content);
       await this.conflictService.markFileResolved(filePath);
+      this.toastService.success(`Conflict resolved: ${filePath.split('/').pop()}`);
       this.markFileResolvedLocally(filePath);
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     }
   }
 

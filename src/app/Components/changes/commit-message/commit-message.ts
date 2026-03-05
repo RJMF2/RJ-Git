@@ -1,6 +1,7 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
+import { ToastService } from '../../../Services/toast.service';
 
 @Component({
   selector: 'app-commit-message',
@@ -19,9 +20,6 @@ import { GitCommitCommandsService } from '../../../Services/git-commit-commands.
         placeholder="Write a commit message..."
         rows="3"
         class="w-full bg-bg-tertiary border border-border rounded-md px-3 py-2 text-sm text-text-primary placeholder-text-secondary resize-none neon-focus transition-all"></textarea>
-      @if (error()) {
-        <p class="text-xs text-red-400">{{ error() }}</p>
-      }
       <button
         [disabled]="!message().trim() || committing()"
         (click)="doCommit()"
@@ -36,22 +34,22 @@ export class CommitMessageComponent {
 
   message = signal('');
   committing = signal(false);
-  error = signal('');
 
-  constructor(private gitService: GitCommitCommandsService) {}
+  private gitService = inject(GitCommitCommandsService);
+  private toastService = inject(ToastService);
 
   async doCommit(): Promise<void> {
     const msg = this.message().trim();
     if (!msg) return;
 
     this.committing.set(true);
-    this.error.set('');
     try {
       await this.gitService.commit(msg);
       this.message.set('');
+      this.toastService.success('Committed successfully');
       this.commitDone.emit();
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : String(e));
+      this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
       this.committing.set(false);
     }
