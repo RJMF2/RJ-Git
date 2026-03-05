@@ -15,6 +15,7 @@ import { GitCommitCommandsService } from '../../../Services/git-commit-commands.
       </div>
       <textarea
         [(ngModel)]="message"
+        (keydown.control.enter)="doCommit()"
         placeholder="Write a commit message..."
         rows="3"
         class="w-full bg-bg-tertiary border border-border rounded-md px-3 py-2 text-sm text-text-primary placeholder-text-secondary resize-none neon-focus transition-all"></textarea>
