@@ -11,16 +11,16 @@ export interface ContextMenuItem {
   selector: 'app-context-menu',
   template: `
     <div
-      class="fixed z-50 min-w-[160px] py-1 rounded-md bg-bg-secondary border border-border shadow-lg shadow-black/40"
+      class="fixed z-50 min-w-[160px] py-1 rounded-md glass-effect shadow-lg shadow-black/40"
       [style.left.px]="x()"
       [style.top.px]="y()">
       @for (item of items(); track item.label) {
         @if (item.separator) {
-          <div class="my-1 border-t border-border"></div>
+          <div class="my-1 border-t border-border/50"></div>
         }
         <button
           (click)="onItemClick(item)"
-          class="w-full text-left px-3 py-1.5 text-sm transition-colors hover:bg-bg-hover"
+          class="w-full text-left px-4 py-2 text-sm transition-all hover:bg-bg-hover hover:shadow-[inset_0_0_12px_rgba(168,85,247,0.05)]"
           [class]="item.cssClass || 'text-text-primary'">
           {{ item.label }}
         </button>

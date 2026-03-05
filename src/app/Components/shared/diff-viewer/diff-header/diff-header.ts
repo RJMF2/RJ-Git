@@ -5,7 +5,7 @@ import { SvgIconComponent } from '../../svg-icon/svg-icon';
   selector: 'app-diff-header',
   imports: [SvgIconComponent],
   template: `
-    <div class="flex items-center justify-between px-4 py-2.5 border-b border-border bg-bg-secondary">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-bg-secondary">
       <div class="flex items-center gap-2">
         <app-svg-icon name="file-document" class="w-4 h-4 text-text-secondary" />
         <span class="text-sm font-medium text-text-primary">{{ fileName() }}</span>
@@ -13,7 +13,7 @@ import { SvgIconComponent } from '../../svg-icon/svg-icon';
       </div>
       <div class="flex items-center gap-2">
         <div class="flex items-center bg-bg-tertiary rounded-md border border-border text-xs">
-          <button class="px-2.5 py-1 rounded-l-md text-text-primary bg-bg-hover">Unified</button>
+          <button class="px-2.5 py-1 rounded-l-md text-text-primary bg-bg-hover shadow-[0_0_6px_rgba(168,85,247,0.15)]">Unified</button>
           <button class="px-2.5 py-1 rounded-r-md text-text-secondary hover:text-text-primary transition-colors">Split</button>
         </div>
       </div>

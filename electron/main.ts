@@ -7,7 +7,11 @@ let mainWindow: BrowserWindow | null = null;
 
 const isDev = !app.isPackaged;
 
-function createWindow(): void {
+if (isDev) {
+  app.commandLine.appendSwitch('disable-http-cache');
+}
+
+async function createWindow(): Promise<void> {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -23,7 +27,8 @@ function createWindow(): void {
   });
 
   if (isDev) {
-    // In development, load from Angular dev server
+    // Clear any residual cache so dev changes are always picked up
+    await mainWindow.webContents.session.clearCache();
     mainWindow.loadURL('http://localhost:4200');
     mainWindow.webContents.openDevTools();
   } else {
@@ -52,8 +57,8 @@ function createWindow(): void {
   });
 }
 
-app.whenReady().then(() => {
-  createWindow();
+app.whenReady().then(async () => {
+  await createWindow();
   new GitService();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

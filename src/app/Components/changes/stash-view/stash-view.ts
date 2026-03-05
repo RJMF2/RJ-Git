@@ -20,7 +20,7 @@ interface StashFile {
       <div class="flex flex-col w-64 min-w-[200px] border-r border-border bg-bg-secondary overflow-hidden shrink-0">
 
         <!-- Header -->
-        <div class="flex items-center justify-between px-3 py-2.5 border-b border-border shrink-0">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <div class="flex items-center gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-text-secondary">Stashes</span>
             <span class="text-xs bg-bg-hover text-text-secondary px-1.5 py-0.5 rounded-full">{{ stashes().length }}</span>
@@ -28,13 +28,13 @@ interface StashFile {
         </div>
 
         <!-- Stash title input + button -->
-        <div class="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0">
           <input
             type="text"
             [ngModel]="stashMessage()"
             (ngModelChange)="stashMessage.set($event)"
             placeholder="Stash title (optional)"
-            class="flex-1 bg-bg-secondary border border-border rounded-md px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent" />
+            class="flex-1 bg-bg-secondary border border-border rounded-md px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-secondary neon-focus transition-all" />
           <button
             class="flex items-center gap-1.5 text-xs text-accent hover:opacity-80 transition-opacity px-2 py-1 rounded hover:bg-bg-hover disabled:opacity-40 shrink-0"
             (click)="createStash()"
@@ -56,7 +56,7 @@ interface StashFile {
         }
 
         <!-- Search -->
-        <div class="px-3 pt-3 pb-2 shrink-0">
+        <div class="px-4 pt-3 pb-3 shrink-0">
           <div class="relative">
             <app-svg-icon name="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-secondary" />
             <input
@@ -64,7 +64,7 @@ interface StashFile {
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
               placeholder="Search stashes..."
-              class="w-full bg-bg-secondary border border-border rounded-md pl-8 pr-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent" />
+              class="w-full bg-bg-secondary border border-border rounded-md pl-8 pr-3 py-1.5 text-xs text-text-primary placeholder:text-text-secondary neon-focus transition-all" />
           </div>
         </div>
 
@@ -84,10 +84,12 @@ interface StashFile {
             }
             @for (stash of filteredStashes(); track stash.ref) {
               <div
-                class="flex flex-col px-3 py-2.5 cursor-pointer transition-colors border-l-2"
+                class="flex flex-col px-4 py-3.5 cursor-pointer transition-all border-l-2"
                 [class.border-accent]="selectedStash()?.ref === stash.ref"
+                [class.shadow-[-2px_0_8px_rgba(168,85,247,0.3)]]="selectedStash()?.ref === stash.ref"
                 [class.border-transparent]="selectedStash()?.ref !== stash.ref"
                 [class.bg-bg-hover]="selectedStash()?.ref === stash.ref"
+                [class.hover:bg-bg-hover]="selectedStash()?.ref !== stash.ref"
                 [title]="stash.message"
                 (click)="selectStash(stash)">
 
@@ -113,7 +115,7 @@ interface StashFile {
                 <div class="flex items-center gap-1 mt-1.5">
                   @if (stash.index === 0) {
                     <button
-                      class="text-xs px-2 py-0.5 rounded border border-border text-text-secondary hover:text-text-primary hover:bg-bg-hover transition-colors disabled:opacity-40"
+                      class="text-xs px-2 py-0.5 rounded border border-border text-text-secondary hover:text-text-primary hover:bg-bg-hover hover:shadow-[0_0_6px_rgba(168,85,247,0.15)] transition-all disabled:opacity-40"
                       (click)="pop(); $event.stopPropagation()"
                       [disabled]="actionLoading()"
                       title="Apply and remove stash@{0}">
@@ -121,14 +123,14 @@ interface StashFile {
                     </button>
                   }
                   <button
-                    class="text-xs px-2 py-0.5 rounded border border-border text-text-secondary hover:text-text-primary hover:bg-bg-hover transition-colors disabled:opacity-40"
+                    class="text-xs px-2 py-0.5 rounded border border-border text-text-secondary hover:text-text-primary hover:bg-bg-hover hover:shadow-[0_0_6px_rgba(168,85,247,0.15)] transition-all disabled:opacity-40"
                     (click)="apply(stash.ref); $event.stopPropagation()"
                     [disabled]="actionLoading()"
                     title="Apply stash (keep it)">
                     Apply
                   </button>
                   <button
-                    class="text-xs px-1.5 py-0.5 rounded border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 ml-auto"
+                    class="text-xs px-1.5 py-0.5 rounded border border-red-500/30 text-red-400 hover:bg-red-500/10 hover:shadow-[0_0_6px_rgba(239,68,68,0.15)] transition-all disabled:opacity-40 ml-auto"
                     (click)="drop(stash.ref); $event.stopPropagation()"
                     [disabled]="actionLoading()"
                     title="Delete stash">
@@ -144,7 +146,7 @@ interface StashFile {
       @if (selectedStash()) {
         <!-- Panel 2: Files -->
         <div class="flex flex-col w-56 min-w-[160px] border-r border-border bg-bg-secondary overflow-hidden shrink-0">
-          <div class="px-3 py-2.5 border-b border-border shrink-0">
+          <div class="px-4 py-3 border-b border-border shrink-0">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-text-secondary">Files</span>
               @if (!filesLoading()) {

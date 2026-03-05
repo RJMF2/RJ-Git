@@ -30,7 +30,7 @@ interface Toast {
     `
       .commit-item {
         position: relative;
-        transition: background 0.15s ease;
+        transition: background 0.15s ease, box-shadow 0.15s ease;
       }
       .commit-item::before {
         content: '';
@@ -41,10 +41,14 @@ interface Toast {
         width: 2px;
         background: transparent;
         border-radius: 0 2px 2px 0;
-        transition: background 0.15s ease;
+        transition: background 0.15s ease, box-shadow 0.15s ease;
       }
       .commit-item.selected::before {
-        background: var(--color-accent, #6366f1);
+        background: var(--color-neon-purple, #a855f7);
+        box-shadow: 0 0 8px rgba(168, 85, 247, 0.4);
+      }
+      .commit-item.selected {
+        background: rgba(168, 85, 247, 0.06);
       }
       .file-item {
         transition: background 0.12s ease;
@@ -80,6 +84,7 @@ interface Toast {
       }
       .ctx-item:hover {
         background: var(--color-bg-hover, rgba(255,255,255,0.05));
+        box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.05);
       }
       .ctx-item:disabled {
         opacity: 0.4;
@@ -91,7 +96,7 @@ interface Toast {
     <div class="flex flex-col h-full overflow-hidden">
       <!-- Branch Header -->
       <div
-        class="shrink-0 flex items-center gap-3 px-5 py-3 border-b border-border bg-bg-secondary"
+        class="shrink-0 flex items-center gap-4 px-6 py-4 border-b border-border bg-bg-secondary"
       >
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
@@ -122,7 +127,7 @@ interface Toast {
         </div>
 
         <!-- Actions -->
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
           @if (!branch().isCurrent && !branch().isRemote) {
             <button
               (click)="switchClick.emit()"
@@ -162,8 +167,8 @@ interface Toast {
         <div
           class="flex flex-col w-64 min-w-[200px] border-r border-border bg-bg-secondary overflow-hidden shrink-0"
         >
-          <div class="px-3 py-2.5 border-b border-border shrink-0">
-            <div class="flex items-center justify-between mb-2">
+          <div class="px-4 py-3 border-b border-border shrink-0">
+            <div class="flex items-center justify-between mb-2.5">
               <span class="text-xs font-semibold text-text-secondary uppercase tracking-wider"
                 >Commits</span
               >
@@ -181,7 +186,7 @@ interface Toast {
                 [ngModel]="commitSearchQuery()"
                 (ngModelChange)="commitSearchQuery.set($event)"
                 placeholder="Search commits..."
-                class="w-full pl-7 pr-3 py-1 rounded bg-bg-tertiary border border-border text-xs text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-accent" />
+                class="w-full pl-7 pr-3 py-1.5 rounded bg-bg-tertiary border border-border text-xs text-text-primary placeholder:text-text-secondary/50 neon-focus transition-all" />
             </div>
           </div>
 
@@ -203,7 +208,7 @@ interface Toast {
               <div class="py-1">
                 @for (commit of filteredCommits(); track commit.hash) {
                   <div
-                    class="commit-item px-3 py-2.5 cursor-pointer"
+                    class="commit-item px-3 py-3.5 cursor-pointer"
                     [class.selected]="selectedCommit()?.hash === commit.hash"
                     [class.bg-bg-hover]="selectedCommit()?.hash === commit.hash"
                     [class.hover:bg-bg-tertiary]="selectedCommit()?.hash !== commit.hash"
@@ -253,7 +258,7 @@ interface Toast {
           <div
             class="flex flex-col w-56 min-w-[160px] border-r border-border bg-bg-secondary overflow-hidden shrink-0"
           >
-            <div class="px-3 py-2.5 border-b border-border shrink-0">
+            <div class="px-4 py-3 border-b border-border shrink-0">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold text-text-secondary uppercase tracking-wider"
                   >Files</span
@@ -281,7 +286,7 @@ interface Toast {
                   @for (file of commitFiles(); track file.path) {
                     <button
                       (click)="onFileClick(file)"
-                      class="file-item w-full flex items-center gap-2 px-3 py-2 text-left"
+                      class="file-item w-full flex items-center gap-2 px-3 py-2.5 text-left"
                       [class.bg-bg-hover]="selectedFile()?.path === file.path"
                       [class.hover:bg-bg-tertiary]="selectedFile()?.path !== file.path"
                     >
@@ -350,7 +355,7 @@ interface Toast {
 
       <!-- Context Menu -->
       <div
-        class="fixed z-50 min-w-[192px] bg-bg-secondary border border-border rounded-lg shadow-xl py-1"
+        class="fixed z-50 min-w-[192px] glass-effect rounded-lg shadow-xl py-1"
         [style.left.px]="contextMenu()!.x"
         [style.top.px]="contextMenu()!.y"
       >
@@ -410,7 +415,7 @@ interface Toast {
 
           @if (showResetSubmenu()) {
             <div
-              class="absolute left-full top-0 min-w-[140px] bg-bg-secondary border border-border rounded-lg shadow-xl py-1"
+              class="absolute left-full top-0 min-w-[140px] glass-effect rounded-lg shadow-xl py-1"
               style="margin-left: -1px;"
             >
               <button class="ctx-item text-text-primary" (click)="doReset('soft')">
@@ -465,13 +470,15 @@ interface Toast {
     <!-- Toast notification -->
     @if (toast()) {
       <div
-        class="fixed bottom-5 right-5 z-[200] flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-xs font-medium shadow-xl border transition-all"
+        class="fixed bottom-5 right-5 z-[200] flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-xs font-medium shadow-xl border transition-all backdrop-blur-sm"
         [class.bg-green-500/15]="toast()!.type === 'success'"
         [class.border-green-500/25]="toast()!.type === 'success'"
         [class.text-green-300]="toast()!.type === 'success'"
+        [class.shadow-[0_0_12px_rgba(34,197,94,0.2)]]="toast()!.type === 'success'"
         [class.bg-red-500/15]="toast()!.type === 'error'"
         [class.border-red-500/25]="toast()!.type === 'error'"
         [class.text-red-300]="toast()!.type === 'error'"
+        [class.shadow-[0_0_12px_rgba(239,68,68,0.2)]]="toast()!.type === 'error'"
       >
         @if (toast()!.type === 'success') {
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="currentColor">
