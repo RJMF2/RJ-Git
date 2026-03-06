@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('api', {
   gitRebase: (branch: string) => ipcRenderer.invoke('git:rebase', branch),
   gitPull: (branch: string) => ipcRenderer.invoke('git:pull', branch),
   gitPush: (branch: string) => ipcRenderer.invoke('git:push', branch),
+  gitForcePush: (branch: string) => ipcRenderer.invoke('git:push:force', branch),
   gitMerge: (branch: string) => ipcRenderer.invoke('git:merge', branch),
 
   // Cherry-pick / revert / reset / checkout

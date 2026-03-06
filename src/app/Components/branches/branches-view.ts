@@ -7,6 +7,7 @@ import { BranchDetailComponent } from './branch-detail/branch-detail';
 import { MergeConfirmComponent } from './merge-confirm/merge-confirm';
 import { BranchRenameModalComponent } from './branch-rename-modal/branch-rename-modal';
 import { ContextMenuComponent, ContextMenuItem } from '../shared/context-menu/context-menu';
+import { ForcePushConfirmComponent } from '../shared/force-push-confirm/force-push-confirm';
 import { GitBranchCommandsService, BranchInfo } from '../../Services/git-branch-commands.service';
 import { RepoService } from '../../Services/repo.service';
 import { SvgIconComponent } from '../shared/svg-icon/svg-icon';
@@ -17,7 +18,7 @@ type TabMode = 'local' | 'remote';
 
 @Component({
   selector: 'app-branches-view',
-  imports: [FormsModule, BranchItemComponent, BranchCreateFormComponent, BranchDetailComponent, MergeConfirmComponent, BranchRenameModalComponent, ContextMenuComponent, SvgIconComponent],
+  imports: [FormsModule, BranchItemComponent, BranchCreateFormComponent, BranchDetailComponent, MergeConfirmComponent, BranchRenameModalComponent, ContextMenuComponent, ForcePushConfirmComponent, SvgIconComponent],
   template: `
     <div class="flex h-full">
       <!-- Left panel -->
@@ -147,6 +148,13 @@ type TabMode = 'local' | 'remote';
           (confirmed)="onRenameConfirmed($event)"
           (cancelled)="renamingBranch.set(null)" />
       }
+
+      @if (forcePushConfirmVisible() && forcePushTargetBranch()) {
+        <app-force-push-confirm
+          [branch]="forcePushTargetBranch()!.name"
+          (confirmed)="onForcePushConfirmed()"
+          (cancelled)="onForcePushCancelled()" />
+      }
     </div>
   `,
 })
@@ -165,6 +173,8 @@ export class BranchesViewComponent implements OnInit {
   contextMenuY = signal(0);
   contextMenuBranch = signal<BranchInfo | null>(null);
   renamingBranch = signal<string | null>(null);
+  forcePushConfirmVisible = signal(false);
+  forcePushTargetBranch = signal<BranchInfo | null>(null);
 
   contextMenuItems = computed<ContextMenuItem[]>(() => {
     const branch = this.contextMenuBranch();
@@ -219,6 +229,11 @@ export class BranchesViewComponent implements OnInit {
       items.push({
         label: 'Push',
         action: () => this.onPushBranch(branch),
+      });
+      items.push({
+        label: 'Force Push',
+        action: () => this.onForcePushConfirm(branch),
+        cssClass: 'text-red-400',
       });
     }
 
@@ -451,6 +466,22 @@ export class BranchesViewComponent implements OnInit {
     } catch (e: unknown) {
       this.toastService.error(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  onForcePushConfirm(branch: BranchInfo): void {
+    this.forcePushTargetBranch.set(branch);
+    this.forcePushConfirmVisible.set(true);
+  }
+
+  onForcePushConfirmed(): void {
+    this.forcePushConfirmVisible.set(false);
+    this.forcePushTargetBranch.set(null);
+    this.repoService.notifySyncChanged();
+  }
+
+  onForcePushCancelled(): void {
+    this.forcePushConfirmVisible.set(false);
+    this.forcePushTargetBranch.set(null);
   }
 
   async onActionPerformed(): Promise<void> {
