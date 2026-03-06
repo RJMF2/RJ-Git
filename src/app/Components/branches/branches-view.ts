@@ -77,6 +77,8 @@ type TabMode = 'local' | 'remote';
               <app-branch-item
                 [branch]="branch"
                 [selected]="selectedBranch()?.name === branch.name"
+                [isLoading]="operatingBranch() === branch.name"
+                [loadingType]="operatingBranch() === branch.name ? operationType() : null"
                 (selectClick)="selectBranch(branch)"
                 (switchClick)="onSwitchBranch(branch)"
                 (deleteClick)="onDeleteBranch(branch)"
@@ -175,6 +177,8 @@ export class BranchesViewComponent implements OnInit {
   renamingBranch = signal<string | null>(null);
   forcePushConfirmVisible = signal(false);
   forcePushTargetBranch = signal<BranchInfo | null>(null);
+  operatingBranch = signal<string | null>(null);
+  operationType = signal<'pull' | 'push' | null>(null);
 
   contextMenuItems = computed<ContextMenuItem[]>(() => {
     const branch = this.contextMenuBranch();
@@ -448,6 +452,8 @@ export class BranchesViewComponent implements OnInit {
   }
 
   async onPullBranch(branch: BranchInfo): Promise<void> {
+    this.operatingBranch.set(branch.name);
+    this.operationType.set('pull');
     try {
       await this.branchService.pullBranch(branch.name);
       this.toastService.success(`Pulled ${branch.name}`);
@@ -455,16 +461,24 @@ export class BranchesViewComponent implements OnInit {
       await this.refreshBranches();
     } catch (e: unknown) {
       this.toastService.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      this.operatingBranch.set(null);
+      this.operationType.set(null);
     }
   }
 
   async onPushBranch(branch: BranchInfo): Promise<void> {
+    this.operatingBranch.set(branch.name);
+    this.operationType.set('push');
     try {
       await this.branchService.pushBranch(branch.name);
       this.toastService.success(`Pushed ${branch.name}`);
       this.repoService.notifySyncChanged();
     } catch (e: unknown) {
       this.toastService.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      this.operatingBranch.set(null);
+      this.operationType.set(null);
     }
   }
 
