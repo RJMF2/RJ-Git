@@ -10,9 +10,6 @@ import { ToastService } from '../../../Services/toast.service';
     <div class="flex flex-col gap-3 p-4 border-t border-border">
       <div class="flex items-center justify-between">
         <span class="text-xs font-semibold uppercase tracking-wider text-text-secondary">Commit Message</span>
-        <span class="text-xs" [class]="message().length > 72 ? 'text-red-400' : 'text-text-secondary'">
-          {{ message().length }}/72
-        </span>
       </div>
       <textarea
         [(ngModel)]="message"
