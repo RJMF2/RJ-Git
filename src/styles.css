@@ -24,7 +24,6 @@
 }
 
 * {
-  margin: 0;
   box-sizing: border-box;
 }
 
@@ -35,6 +34,7 @@ html, body {
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
+  font-size: 18px;
 }
 
 ::-webkit-scrollbar {

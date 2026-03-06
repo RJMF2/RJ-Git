@@ -88,6 +88,10 @@ export class GitBranchCommandsService {
     return await window.api.gitPush(branch);
   }
 
+  async forcePushBranch(branch: string): Promise<{ success: boolean; message: string }> {
+    return await window.api.gitForcePush(branch);
+  }
+
   async mergeBranch(name: string): Promise<ConflictOperationResult> {
     return await window.api.gitMerge(name);
   }

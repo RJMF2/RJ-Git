@@ -16,10 +16,11 @@ import {
 import { GitConflictService } from '../../../Services/git-conflict.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 import { ToastService } from '../../../Services/toast.service';
+import { ForcePushConfirmComponent } from '../../shared/force-push-confirm/force-push-confirm';
 
 @Component({
   selector: 'app-toolbar',
-  imports: [SvgIconComponent],
+  imports: [SvgIconComponent, ForcePushConfirmComponent],
   styles: [
     `
       .toolbar-btn {
@@ -298,12 +299,34 @@ import { ToastService } from '../../../Services/toast.service';
             <span class="absolute -top-1.5 -right-1.5 text-[10px] font-bold bg-accent text-white rounded-full px-1.5 py-0.5 min-w-[18px] text-center leading-none pointer-events-none">{{ aheadCount() }}</span>
           }
         </div>
+
+        <!-- Force Push action -->
+        <button
+          class="toolbar-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-bg-tertiary border border-red-500/30 text-xs font-medium text-red-400 hover:border-red-400/60 hover:bg-red-500/10 hover:shadow-[0_0_8px_rgba(239,68,68,0.15)] transition-all"
+          [class.action-loading]="forcePushingBranch()"
+          (click)="onForcePushClick()"
+          title="Force push to remote (--force-with-lease)"
+        >
+          @if (forcePushingBranch()) {
+            <app-svg-icon name="spinner" class="w-3.5 h-3.5 spin text-red-400" />
+          } @else {
+            <app-svg-icon name="pull" class="w-3.5 h-3.5 text-red-400" />
+          }
+          Force Push
+        </button>
       } @else {
         <!-- No repo: just spacer + hint -->
         <div class="flex-1"></div>
         <span class="text-xs text-text-secondary/40 select-none">No repository open</span>
       }
     </header>
+
+    @if (forcePushConfirmOpen()) {
+      <app-force-push-confirm
+        [branch]="currentBranch()"
+        (confirmed)="onForcePushConfirmed()"
+        (cancelled)="onForcePushCancelled()" />
+    }
   `,
 })
 export class ToolbarComponent implements OnInit {
@@ -317,6 +340,8 @@ export class ToolbarComponent implements OnInit {
   switchingBranch = signal(false);
   pullingBranch = signal(false);
   pushingBranch = signal(false);
+  forcePushConfirmOpen = signal(false);
+  forcePushingBranch = signal(false);
   hasConflicts = signal(false);
   aheadCount = signal(0);
   behindCount = signal(0);
@@ -483,6 +508,21 @@ export class ToolbarComponent implements OnInit {
     } finally {
       this.pushingBranch.set(false);
     }
+  }
+
+  onForcePushClick(): void {
+    const branch = this.currentBranch();
+    if (!branch || this.forcePushingBranch()) return;
+    this.forcePushConfirmOpen.set(true);
+  }
+
+  onForcePushConfirmed(): void {
+    this.forcePushConfirmOpen.set(false);
+    this.repoService.notifySyncChanged();
+  }
+
+  onForcePushCancelled(): void {
+    this.forcePushConfirmOpen.set(false);
   }
 
   goToRepositories(): void {

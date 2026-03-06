@@ -198,6 +198,15 @@ export class GitService {
       }
     });
 
+    ipcMain.handle('git:push:force', async (_event, branch: string) => {
+      try {
+        const result = await this.run(`git push origin "${branch}" --force-with-lease`);
+        return { success: true, message: result || 'Force push completed successfully.' };
+      } catch (e: unknown) {
+        return { success: false, message: String(e) };
+      }
+    });
+
     ipcMain.handle('git:sync:status', async () => {
       try {
         const out = await this.run('git rev-list --left-right --count HEAD...@{upstream}');
