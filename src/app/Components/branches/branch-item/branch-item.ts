@@ -13,21 +13,33 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
       [class.neon-selected]="selected()"
       [class.hover:bg-bg-hover]="!selected()"
       [class.hover:shadow-[inset_0_0_12px_rgba(168,85,247,0.05)]]="!selected()"
+      [class.pointer-events-none]="isLoading()"
+      [class.opacity-70]="isLoading()"
       (click)="selectClick.emit()"
       (contextmenu)="onRightClick($event)">
 
-      <!-- Branch icon -->
-      <app-svg-icon name="branch" class="w-4 h-4 shrink-0" [class]="branch().isCurrent ? 'text-green-400 drop-shadow-[0_0_4px_rgba(34,211,238,0.4)]' : 'text-text-secondary'" />
+      <!-- Branch icon: spinner when loading, normal icon otherwise -->
+      @if (isLoading()) {
+        <app-svg-icon name="spinner" class="w-4 h-4 shrink-0 text-accent animate-spin" />
+      } @else {
+        <app-svg-icon name="branch" class="w-4 h-4 shrink-0" [class]="branch().isCurrent ? 'text-green-400 drop-shadow-[0_0_4px_rgba(34,211,238,0.4)]' : 'text-text-secondary'" />
+      }
 
       <!-- Branch name -->
       <span class="flex-1 text-sm text-text-primary truncate">{{ branch().name }}</span>
 
       <!-- Badges -->
-      @if (branch().isCurrent) {
-        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-green-500/20 text-green-400 shadow-[0_0_6px_rgba(34,211,238,0.2)]">current</span>
-      }
-      @if (branch().isRemote) {
-        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-500/20 text-text-secondary">remote</span>
+      @if (isLoading()) {
+        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/10 text-accent animate-pulse">
+          {{ loadingType() === 'pull' ? 'Pulling…' : 'Pushing…' }}
+        </span>
+      } @else {
+        @if (branch().isCurrent) {
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-green-500/20 text-green-400 shadow-[0_0_6px_rgba(34,211,238,0.2)]">current</span>
+        }
+        @if (branch().isRemote) {
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-500/20 text-text-secondary">remote</span>
+        }
       }
 
       <!-- Hover action buttons -->
@@ -59,6 +71,8 @@ import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 export class BranchItemComponent {
   branch = input.required<BranchInfo>();
   selected = input(false);
+  isLoading = input(false);
+  loadingType = input<'pull' | 'push' | null>(null);
   selectClick = output<void>();
   switchClick = output<void>();
   deleteClick = output<void>();
