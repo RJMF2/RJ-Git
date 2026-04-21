@@ -18,7 +18,7 @@ import { ToastService } from '../../../Services/toast.service';
         rows="3"
         class="w-full bg-bg-tertiary border border-border rounded-md px-3 py-2 text-sm text-text-primary placeholder-text-secondary resize-none neon-focus transition-all"></textarea>
       <button
-        [disabled]="!message().trim() || committing() || !hasStagedFiles()"
+        [disabled]="!message().trim() || committing() || (!hasStagedFiles() && !hasUnstagedFiles())"
         (click)="doCommit()"
         class="w-full py-2.5 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none">
         {{ committing() ? 'Committing...' : 'Commit Changes' }}
@@ -28,7 +28,9 @@ import { ToastService } from '../../../Services/toast.service';
 })
 export class CommitMessageComponent {
   hasStagedFiles = input(false);
+  hasUnstagedFiles = input(false);
   commitDone = output<void>();
+  commitRequested = output<string>();
 
   message = signal('');
   committing = signal(false);
@@ -39,6 +41,11 @@ export class CommitMessageComponent {
   async doCommit(): Promise<void> {
     const msg = this.message().trim();
     if (!msg) return;
+
+    if (this.hasUnstagedFiles()) {
+      this.commitRequested.emit(msg);
+      return;
+    }
 
     this.committing.set(true);
     try {
@@ -51,5 +58,10 @@ export class CommitMessageComponent {
     } finally {
       this.committing.set(false);
     }
+  }
+
+  clearMessage(): void {
+    this.message.set('');
+    this.committing.set(false);
   }
 }

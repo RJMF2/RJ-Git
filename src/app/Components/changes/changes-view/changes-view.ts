@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { FileListComponent } from '../file-list/file-list';
 import { CommitMessageComponent } from '../commit-message/commit-message';
@@ -9,13 +9,14 @@ import { GitConflictService } from '../../../Services/git-conflict.service';
 import { RepoService } from '../../../Services/repo.service';
 import { SvgIconComponent } from '../../shared/svg-icon/svg-icon';
 import { StashViewComponent } from '../stash-view/stash-view';
+import { CommitConfirmComponent } from '../commit-confirm/commit-confirm';
 import { ToastService } from '../../../Services/toast.service';
 
 type ActiveTab = 'changes' | 'stash';
 
 @Component({
   selector: 'app-changes-view',
-  imports: [FileListComponent, CommitMessageComponent, DiffViewerComponent, SvgIconComponent, StashViewComponent],
+  imports: [FileListComponent, CommitMessageComponent, DiffViewerComponent, SvgIconComponent, StashViewComponent, CommitConfirmComponent],
   template: `
     <div class="flex flex-col h-full overflow-hidden">
 
@@ -90,7 +91,11 @@ type ActiveTab = 'changes' | 'stash';
               }
             </div>
 
-            <app-commit-message [hasStagedFiles]="stagedFiles().length > 0" (commitDone)="onCommitDone()" />
+            <app-commit-message
+              [hasStagedFiles]="stagedFiles().length > 0"
+              [hasUnstagedFiles]="unstagedFiles().length > 0"
+              (commitRequested)="onCommitRequested($event)"
+              (commitDone)="onCommitDone()" />
           </div>
 
           <!-- Right panel: diff viewer -->
@@ -110,6 +115,15 @@ type ActiveTab = 'changes' | 'stash';
           (stashApplied)="onStashApplied()" />
       }
 
+      @if (showCommitConfirm()) {
+        <app-commit-confirm
+          [unstagedCount]="unstagedFiles().length"
+          [stagedCount]="stagedFiles().length"
+          (stageAllAndCommit)="onStageAllAndCommit()"
+          (commitStagedOnly)="onCommitStagedOnly()"
+          (cancelled)="onCommitConfirmCancelled()" />
+      }
+
     </div>
   `,
 })
@@ -120,6 +134,10 @@ export class ChangesViewComponent implements OnInit {
   unstagedFiles = signal<FileEntry[]>([]);
   loading = signal(false);
   hasConflicts = signal(false);
+
+  showCommitConfirm = signal(false);
+  pendingCommitMessage = signal('');
+  private commitMessageRef = viewChild(CommitMessageComponent);
 
   selectedFile = signal('');
   selectedFileStaged = signal(false);
@@ -246,6 +264,50 @@ export class ChangesViewComponent implements OnInit {
   setTab(tab: ActiveTab): void {
     this.activeTab.set(tab);
     this.clearSelection();
+  }
+
+  onCommitRequested(message: string): void {
+    this.pendingCommitMessage.set(message);
+    this.showCommitConfirm.set(true);
+  }
+
+  async onStageAllAndCommit(): Promise<void> {
+    this.showCommitConfirm.set(false);
+    try {
+      const paths = this.unstagedFiles().map(f => f.path);
+      if (paths.length > 0) {
+        await this.gitService.stageFiles(paths);
+      }
+      await this.gitService.commit(this.pendingCommitMessage());
+      this.commitMessageRef()?.clearMessage();
+      this.toastService.success('Committed successfully');
+      this.clearSelection();
+      await this.refreshStatus();
+      this.repoService.notifySyncChanged();
+    } catch (e: unknown) {
+      this.toastService.error(e instanceof Error ? e.message : String(e));
+    }
+    this.pendingCommitMessage.set('');
+  }
+
+  async onCommitStagedOnly(): Promise<void> {
+    this.showCommitConfirm.set(false);
+    try {
+      await this.gitService.commit(this.pendingCommitMessage());
+      this.commitMessageRef()?.clearMessage();
+      this.toastService.success('Committed successfully');
+      this.clearSelection();
+      await this.refreshStatus();
+      this.repoService.notifySyncChanged();
+    } catch (e: unknown) {
+      this.toastService.error(e instanceof Error ? e.message : String(e));
+    }
+    this.pendingCommitMessage.set('');
+  }
+
+  onCommitConfirmCancelled(): void {
+    this.showCommitConfirm.set(false);
+    this.pendingCommitMessage.set('');
   }
 
   async onCommitDone(): Promise<void> {
