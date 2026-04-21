@@ -218,6 +218,15 @@ export class GitService {
       }
     });
 
+    ipcMain.handle('git:fetch:prune', async () => {
+      try {
+        const result = await this.run('git fetch --prune');
+        return { success: true, message: result || 'Fetch completed successfully.' };
+      } catch (e: unknown) {
+        return { success: false, message: String(e) };
+      }
+    });
+
     ipcMain.handle('git:merge', async (_event, branch: string) => {
       try {
         const result = await this.run(`git merge "${branch}"`);

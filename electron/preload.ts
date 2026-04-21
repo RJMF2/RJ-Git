@@ -64,4 +64,5 @@ contextBridge.exposeInMainWorld('api', {
 
   // Sync status
   gitSyncStatus: () => ipcRenderer.invoke('git:sync:status'),
+  gitFetchPrune: () => ipcRenderer.invoke('git:fetch:prune'),
 });

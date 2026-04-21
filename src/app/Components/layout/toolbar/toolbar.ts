@@ -479,6 +479,7 @@ export class ToolbarComponent implements OnInit {
         this.goToConflicts();
       } else if (result.success) {
         this.toastService.success('Pulled successfully');
+        await this.branchService.fetchPrune();
         this.repoService.branchVersion.update(v => v + 1);
         this.repoService.notifySyncChanged();
       } else {
@@ -499,6 +500,7 @@ export class ToolbarComponent implements OnInit {
       const result = await this.branchService.pushBranch(branch);
       if (result.success) {
         this.toastService.success('Pushed successfully');
+        await this.branchService.fetchPrune();
         this.repoService.notifySyncChanged();
       } else {
         this.toastService.error(result.message);
@@ -516,8 +518,9 @@ export class ToolbarComponent implements OnInit {
     this.forcePushConfirmOpen.set(true);
   }
 
-  onForcePushConfirmed(): void {
+  async onForcePushConfirmed(): Promise<void> {
     this.forcePushConfirmOpen.set(false);
+    await this.branchService.fetchPrune();
     this.repoService.notifySyncChanged();
   }
 
