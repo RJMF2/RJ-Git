@@ -111,7 +111,9 @@ export class GitCommitCommandsService {
       const filePart = line.slice(3);
       // Renames have format: "old -> new"
       const filePath = filePart.includes(' -> ') ? filePart.split(' -> ')[1] : filePart;
-      const name = filePath.split('/').pop() ?? filePath;
+      // Strip trailing slash (untracked directories) before extracting name
+      const cleanPath = filePath.endsWith('/') ? filePath.slice(0, -1) : filePath;
+      const name = cleanPath.split('/').pop() ?? cleanPath;
 
       if (x !== ' ' && x !== '?') {
         staged.push({ name, path: filePath, status: this.mapStatus(x), checked: true });
