@@ -53,6 +53,22 @@ type TabMode = 'local' | 'remote';
           </button>
         </div>
 
+        <!-- Fetch remote branches -->
+        <div class="flex px-4 pb-2">
+          <button
+            (click)="onFetchRemotes()"
+            [disabled]="fetchingRemotes()"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-tertiary border border-border hover:border-neon-purple/60 hover:shadow-[0_0_8px_rgba(168,85,247,0.15)] transition-all disabled:opacity-50 disabled:pointer-events-none"
+            title="Fetch from remote and refresh branches">
+            @if (fetchingRemotes()) {
+              <app-svg-icon name="spinner" class="w-3.5 h-3.5 animate-spin text-accent" />
+            } @else {
+              <app-svg-icon name="refresh" class="w-3.5 h-3.5" />
+            }
+            Refresh
+          </button>
+        </div>
+
         <!-- Create form (local tab only) -->
         @if (activeTab() === 'local') {
           <app-branch-create-form (branchCreated)="onBranchCreated()" />
@@ -179,6 +195,7 @@ export class BranchesViewComponent implements OnInit {
   forcePushTargetBranch = signal<BranchInfo | null>(null);
   operatingBranch = signal<string | null>(null);
   operationType = signal<'pull' | 'push' | null>(null);
+  fetchingRemotes = signal(false);
 
   contextMenuItems = computed<ContextMenuItem[]>(() => {
     const branch = this.contextMenuBranch();
@@ -457,6 +474,7 @@ export class BranchesViewComponent implements OnInit {
     try {
       await this.branchService.pullBranch(branch.name);
       this.toastService.success(`Pulled ${branch.name}`);
+      await this.branchService.fetchPrune();
       this.repoService.notifySyncChanged();
       await this.refreshBranches();
     } catch (e: unknown) {
@@ -473,7 +491,9 @@ export class BranchesViewComponent implements OnInit {
     try {
       await this.branchService.pushBranch(branch.name);
       this.toastService.success(`Pushed ${branch.name}`);
+      await this.branchService.fetchPrune();
       this.repoService.notifySyncChanged();
+      await this.refreshBranches();
     } catch (e: unknown) {
       this.toastService.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -487,10 +507,12 @@ export class BranchesViewComponent implements OnInit {
     this.forcePushConfirmVisible.set(true);
   }
 
-  onForcePushConfirmed(): void {
+  async onForcePushConfirmed(): Promise<void> {
     this.forcePushConfirmVisible.set(false);
     this.forcePushTargetBranch.set(null);
+    await this.branchService.fetchPrune();
     this.repoService.notifySyncChanged();
+    await this.refreshBranches();
   }
 
   onForcePushCancelled(): void {
@@ -516,5 +538,23 @@ export class BranchesViewComponent implements OnInit {
   async onBranchCreated(): Promise<void> {
     this.repoService.notifyBranchChanged();
     await this.refreshBranches();
+  }
+
+  async onFetchRemotes(): Promise<void> {
+    this.fetchingRemotes.set(true);
+    try {
+      const result = await this.branchService.fetchPrune();
+      if (result.success) {
+        this.toastService.success('Remote branches refreshed');
+      } else {
+        this.toastService.error(result.message || 'Fetch failed');
+      }
+      await this.refreshBranches();
+      this.repoService.notifySyncChanged();
+    } catch (e: unknown) {
+      this.toastService.error(e instanceof Error ? e.message : String(e));
+    } finally {
+      this.fetchingRemotes.set(false);
+    }
   }
 }

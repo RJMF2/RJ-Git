@@ -186,6 +186,10 @@ export class GitBranchCommandsService {
     return window.api.gitSyncStatus();
   }
 
+  async fetchPrune(): Promise<{ success: boolean; message: string }> {
+    return await window.api.gitFetchPrune();
+  }
+
   filterBranches(branches: BranchInfo[], query: string): BranchInfo[] {
     if (!query) return branches;
     const lower = query.toLowerCase();
