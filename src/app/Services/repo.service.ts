@@ -30,7 +30,10 @@ export class RepoService {
   private async restoreCurrent(): Promise<void> {
     try {
       const repo = await window.api.getCurrentRepo();
-      if (repo) this.currentRepo.set(repo);
+      if (repo) {
+        this.currentRepo.set(repo);
+        this.router.navigate(['/changes']);
+      }
     } catch {
       // ignore
     }

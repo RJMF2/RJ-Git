@@ -15,6 +15,10 @@ export class GitService {
 
   constructor() {
     this.recentReposPath = path.join(app.getPath('userData'), 'recent-repos.json');
+    const recent = this.loadRecentRepos();
+    if (recent.length > 0 && fs.existsSync(recent[0].path)) {
+      this.currentRepoPath = recent[0].path;
+    }
     this.registerRepoHandlers();
     this.registerGitHandlers();
     this.registerConflictHandlers();
