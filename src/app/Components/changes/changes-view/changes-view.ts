@@ -90,7 +90,7 @@ type ActiveTab = 'changes' | 'stash';
               }
             </div>
 
-            <app-commit-message (commitDone)="onCommitDone()" />
+            <app-commit-message [hasStagedFiles]="stagedFiles().length > 0" (commitDone)="onCommitDone()" />
           </div>
 
           <!-- Right panel: diff viewer -->

@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GitCommitCommandsService } from '../../../Services/git-commit-commands.service';
 import { ToastService } from '../../../Services/toast.service';
@@ -18,7 +18,7 @@ import { ToastService } from '../../../Services/toast.service';
         rows="3"
         class="w-full bg-bg-tertiary border border-border rounded-md px-3 py-2 text-sm text-text-primary placeholder-text-secondary resize-none neon-focus transition-all"></textarea>
       <button
-        [disabled]="!message().trim() || committing()"
+        [disabled]="!message().trim() || committing() || !hasStagedFiles()"
         (click)="doCommit()"
         class="w-full py-2.5 rounded-md text-sm font-medium text-white accent-gradient hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none">
         {{ committing() ? 'Committing...' : 'Commit Changes' }}
@@ -27,6 +27,7 @@ import { ToastService } from '../../../Services/toast.service';
   `,
 })
 export class CommitMessageComponent {
+  hasStagedFiles = input(false);
   commitDone = output<void>();
 
   message = signal('');
