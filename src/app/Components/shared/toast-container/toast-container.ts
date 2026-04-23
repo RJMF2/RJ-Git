@@ -55,6 +55,16 @@ import { SvgIconComponent } from '../svg-icon/svg-icon';
             <app-svg-icon name="info" class="w-4 h-4 shrink-0" />
           }
           <span class="toast-scroll max-w-xs max-h-[30vh] overflow-y-auto">{{ toast.message }}</span>
+          
+          @if (toast.action) {
+            <button
+              (click)="toast.action.callback(); toastService.dismiss(toast.id)"
+              class="ml-2 px-2 py-1 rounded bg-white/10 hover:bg-white/20 border border-white/10 text-xs transition-colors cursor-pointer shrink-0"
+            >
+              {{ toast.action.label }}
+            </button>
+          }
+
           <button
             (click)="toastService.dismiss(toast.id)"
             class="ml-2 shrink-0 w-5 h-5 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/25 transition-colors cursor-pointer"

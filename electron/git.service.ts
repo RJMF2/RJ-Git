@@ -12,22 +12,61 @@ interface RepoInfo {
 export class GitService {
   private currentRepoPath: string | null = null;
   private recentReposPath: string;
+  private currentRepoStorePath: string;
 
   constructor() {
     this.recentReposPath = path.join(app.getPath('userData'), 'recent-repos.json');
-    const recent = this.loadRecentRepos();
-    if (recent.length > 0 && fs.existsSync(recent[0].path)) {
-      this.currentRepoPath = recent[0].path;
-    }
+    this.currentRepoStorePath = path.join(app.getPath('userData'), 'current-repo.json');
+
+    // Restore last opened repo
+    this.restoreLastOpenedRepo();
+
     this.registerRepoHandlers();
     this.registerGitHandlers();
     this.registerConflictHandlers();
   }
 
+  private restoreLastOpenedRepo(): void {
+    try {
+      if (fs.existsSync(this.currentRepoStorePath)) {
+        const saved = JSON.parse(fs.readFileSync(this.currentRepoStorePath, 'utf-8'));
+        if (saved && saved.path && fs.existsSync(saved.path)) {
+          this.currentRepoPath = saved.path;
+          return;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // Fallback to most recent if current-repo.json is missing/invalid
+    const recent = this.loadRecentRepos();
+    if (recent.length > 0 && fs.existsSync(recent[0].path)) {
+      this.currentRepoPath = recent[0].path;
+    }
+  }
+
+  private saveCurrentRepo(repoPath: string | null): void {
+    try {
+      if (repoPath) {
+        fs.writeFileSync(this.currentRepoStorePath, JSON.stringify({ path: repoPath }, null, 2));
+      } else if (fs.existsSync(this.currentRepoStorePath)) {
+        fs.unlinkSync(this.currentRepoStorePath);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   private run(command: string, cwd?: string): Promise<string> {
+    const executionCwd = cwd ?? this.currentRepoPath ?? undefined;
+    // console.log(`Executing: ${command} in ${executionCwd}`);
     return new Promise((resolve, reject) => {
-      exec(command, { cwd: cwd ?? this.currentRepoPath ?? undefined, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
-        if (err) reject(stderr || err.message);
+      exec(command, { cwd: executionCwd, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+        if (err) {
+          // console.error(`Command failed: ${command}\nError: ${err.message}\nStderr: ${stderr}`);
+          reject(stderr || err.message);
+        }
         else resolve(stdout.trimEnd());
       });
     });
@@ -74,9 +113,31 @@ export class GitService {
         await this.run('git rev-parse --git-dir', repoPath);
         this.currentRepoPath = repoPath;
         this.addToRecentRepos(repoPath);
+        this.saveCurrentRepo(repoPath);
         return { success: true, path: repoPath, name: path.basename(repoPath) };
-      } catch {
+      } catch (error: any) {
+        console.error('Failed to open repo at', repoPath, ':', error);
+        const errorStr = String(error);
+        if (errorStr.includes('safe.directory')) {
+          return { 
+            success: false, 
+            error: 'SAFE_DIRECTORY_ERROR', 
+            message: errorStr,
+            path: repoPath 
+          };
+        }
         return { success: false, error: 'Not a valid git repository' };
+      }
+    });
+
+    ipcMain.handle('repo:addSafeDirectory', async (_event, repoPath: string) => {
+      try {
+        // Use global config to add the safe directory
+        await this.run(`git config --global --add safe.directory "${repoPath.replace(/\\/g, '/')}"`, process.cwd());
+        return { success: true };
+      } catch (error) {
+        console.error('Failed to add safe directory:', error);
+        return { success: false, error: String(error) };
       }
     });
 
@@ -92,6 +153,10 @@ export class GitService {
     ipcMain.handle('repo:removeRecentRepo', (_event, repoPath: string) => {
       const repos = this.loadRecentRepos().filter(r => r.path !== repoPath);
       this.saveRecentRepos(repos);
+      if (this.currentRepoPath === repoPath) {
+        this.currentRepoPath = null;
+        this.saveCurrentRepo(null);
+      }
       return repos;
     });
   }

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('api', {
   // Repo management
   openFolder: () => ipcRenderer.invoke('dialog:openFolder'),
   openRepo: (path: string) => ipcRenderer.invoke('repo:open', path),
+  addSafeDirectory: (path: string) => ipcRenderer.invoke('repo:addSafeDirectory', path),
   getCurrentRepo: () => ipcRenderer.invoke('repo:getCurrent'),
   getRecentRepos: () => ipcRenderer.invoke('repo:getRecentRepos'),
   removeRecentRepo: (path: string) => ipcRenderer.invoke('repo:removeRecentRepo', path),

@@ -2,11 +2,17 @@ import { Injectable, signal } from '@angular/core';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
+export interface ToastAction {
+  label: string;
+  callback: () => void;
+}
+
 export interface Toast {
   id: number;
   message: string;
   type: ToastType;
   dismissing: boolean;
+  action?: ToastAction;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -20,8 +26,12 @@ export class ToastService {
     this.show(message, 'success', duration);
   }
 
-  error(message: string): void {
-    this.showPersistent(message, 'error');
+  error(message: string, action?: ToastAction): void {
+    if (action) {
+      this.showPersistent(message, 'error', action);
+    } else {
+      this.showPersistent(message, 'error');
+    }
   }
 
   info(message: string, duration = 3500): void {
@@ -47,9 +57,9 @@ export class ToastService {
     this.timers.set(id, timer);
   }
 
-  private showPersistent(message: string, type: ToastType): void {
+  private showPersistent(message: string, type: ToastType, action?: ToastAction): void {
     const id = this.nextId++;
-    this._toasts.update(list => [...list, { id, message, type, dismissing: false }]);
+    this._toasts.update(list => [...list, { id, message, type, dismissing: false, action }]);
     // No timer — stays until manually dismissed
   }
 

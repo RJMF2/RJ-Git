@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { ToastService } from './toast.service';
 
 export interface RepoInfo {
   path: string;
@@ -14,6 +15,9 @@ export class RepoService {
   currentRepo = signal<RepoInfo | null>(null);
   branchVersion = signal(0);
   syncVersion = signal(0);
+  
+  private router = inject(Router);
+  private toastService = inject(ToastService);
 
   notifyBranchChanged(): void {
     this.branchVersion.update(v => v + 1);
@@ -23,7 +27,7 @@ export class RepoService {
     this.syncVersion.update(v => v + 1);
   }
 
-  constructor(private router: Router) {
+  constructor() {
     this.restoreCurrent();
   }
 
@@ -51,6 +55,21 @@ export class RepoService {
       this.currentRepo.set({ path: result.path, name: result.name });
       this.router.navigate(['/changes']);
       return true;
+    } else if (result.error === 'SAFE_DIRECTORY_ERROR') {
+      this.toastService.error('Git security: This directory is owned by another user.', {
+        label: 'Fix It',
+        callback: async () => {
+          const fixResult = await window.api.addSafeDirectory(repoPath);
+          if (fixResult.success) {
+            this.toastService.success('Directory added to safe list.');
+            await this.openRepo(repoPath);
+          } else {
+            this.toastService.error('Failed to fix: ' + fixResult.error);
+          }
+        }
+      });
+    } else {
+      this.toastService.error(result.error || 'Failed to open repository');
     }
     return false;
   }
